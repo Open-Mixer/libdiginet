@@ -116,8 +116,8 @@ make fuzz fuzz-run FUZZ_TIME=60 fuzz-sabotage fuzz-records fuzz-coverage fuzz-st
 
 ## CI
 
-`.github/workflows/ci.yml` runs `make`, `make test` and `make install` in fedora:45,
-debian:bookworm and debian:trixie containers, `make test` once more on the bare runner (where
+`.github/workflows/ci.yml` runs `make`, `make test` and `make install` in fedora:45 and
+debian:trixie containers, `make test` once more on the bare runner (where
 the namespace test can run), and `make ksy-check` in a Debian container with the compiler
 installed. `.github/workflows/fuzz.yml` builds the harnesses in fedora:45, fuzzes each for 60 s
 and runs `make fuzz-corpus-check`, `make fuzz-sabotage`, `make fuzz-records`,
