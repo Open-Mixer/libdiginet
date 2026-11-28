@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
-/* The desk mux (include/diginet/transport/diginet_mux.h). No socket and no clock here: the
+/* The desk mux (include/diginet/transport/mux.h). No socket and no clock here: the
  * packet io it runs over is in diginet_io.c. */
 #include <string.h>
 
-#include <diginet/transport/diginet_mux.h>
+#include <diginet/transport/mux.h>
 
 void diginet_mux_config_default(struct diginet_mux_config *c)
 {

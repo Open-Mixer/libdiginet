@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
 /* libFuzzer harness: THE SESSION (transport/src/diginet_session.c), the state machine of
- * include/diginet/transport/diginet_session.h fed desk frames in any order and from every
+ * include/diginet/transport/session.h fed desk frames in any order and from every
  * state, with commands submitted, time passing and the host waking and closing as the input
  * chooses.
  *
@@ -96,9 +96,9 @@
  */
 #include <errno.h>
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_session.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/session.h>
 
 #include "fuzz.h"
 
@@ -847,7 +847,7 @@ FUZZ_CHECK check_latest_submit(int rc, int want)
 	/* A command is queued, or takes its key's place; the queue refuses only when 512
 	 * commands are pending.
 	 * contract: diginet_session.h:21-22, :133, :191-193
-	 * mutant: include/diginet/transport/diginet_session.h:134 `512` -> `511`
+	 * mutant: include/diginet/transport/session.h:134 `512` -> `511`
 	 * input: queue-full */
 	if (rc != want)
 		abort();

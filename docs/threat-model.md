@@ -7,7 +7,7 @@
 
 - **libdiginet** (`src/`, `include/diginet/`): the frame parser and builder, the command-stream
   cursor, the decoder and the encoders for the Control|24 and ProControl. It opens no socket,
-  reads no clock and allocates nothing (`include/diginet/diginet.h`, `include/diginet/diginet_codec.h`).
+  reads no clock and allocates nothing (`include/diginet/frame.h`, `include/diginet/codec.h`).
 - **libdiginet-transport** (`transport/src/`): the session state machine, the desk mux and the
   descriptor io. Session and mux allocate nothing and start no thread; the io layer makes
   blocking system calls (`poll`, `recvfrom`, `send`, `sendto`, `posix_spawn`, `waitpid`) in
@@ -53,7 +53,7 @@ without holding `cap_net_raw` themselves. The packages draw that boundary at the
   or past the received length (`DIGINET_E_LENGTH`). The body points into the caller's buffer;
   nothing is copied.
 - The header sum is computed and reported (`sum_matches`), not enforced: the session and mux
-  accept a frame whose sum does not match (`include/diginet/diginet.h`, the caller decides).
+  accept a frame whose sum does not match (`include/diginet/frame.h`, the caller decides).
 - `diginet_announce_parse`: only e0/e1, body at least 33 bytes; version and name copied into
   fixed buffers, always NUL-terminated (`copy_strz`). Bytes are not filtered for printability.
 - `diginet_msg_next` (`src/diginet_msg.c`): a sysex with no F7, a channel message running past

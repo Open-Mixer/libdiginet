@@ -54,15 +54,15 @@
  *     diginet_codec.h:156-162 says; the meter mask and segment count, and the ring dot and
  *     fill, light what they name.
  */
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
 
 #include "fuzz.h"
 
 #define OPS_MAX  256
 #define TEXT_MAX 64
 
-/* The ranges each encoder takes. contract: include/diginet/diginet_codec.h:78-174 */
+/* The ranges each encoder takes. contract: include/diginet/codec.h:78-174 */
 #define DATA_MAX   0x7f   /* a MIDI data byte: :117, :136, :160-161 */
 #define ID_MAX     0x3f   /* bit 6 of 90 bb (40 | id) is the press: :79 */
 #define DELTA_MIN  (-64)  /* dd = delta + 64 is a data byte: :97 */
@@ -352,7 +352,7 @@ FUZZ_CHECK check_bytes(const struct call *k)
 	 * contract: diginet_codec.h:52-66
 	 * mutant: src/diginet_codec.c:229 `DIGINET_KEY(DIGINET_KEY_METER, ch)` -> `DIGINET_KEY(DIGINET_KEY_METER, channel)`
 	 * input: encoders-control24
-	 * mutant: include/diginet/diginet_codec.h:65 `<< 16` -> `<< 15`
+	 * mutant: include/diginet/codec.h:65 `<< 16` -> `<< 15`
 	 * input: encoders-control24 */
 	if (k->out.key != k->want_key)
 		abort();

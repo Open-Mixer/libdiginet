@@ -28,8 +28,8 @@
 #include "golden.h"
 #include <diginet/testsupport/desk_emu.h>
 
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_mux.h>
+#include <diginet/codec.h>
+#include <diginet/transport/mux.h>
 
 #define MS 1000ull
 #define S  1000000ull

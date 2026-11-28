@@ -8,8 +8,8 @@
  * Nothing here opens a socket, reads a clock or allocates. Parsing points into the caller's
  * buffer; building writes into the caller's buffer.
  */
-#ifndef DIGINET_H
-#define DIGINET_H
+#ifndef DIGINET_FRAME_H
+#define DIGINET_FRAME_H
 
 #include <stddef.h>
 #include <stdint.h>

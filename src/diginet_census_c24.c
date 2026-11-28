@@ -8,7 +8,7 @@
  * zones 0x18: 55, 0x19: 21, 0x1a: 18, 0x1b: 33, 0x1c: 20, 0x1d: 24. A name is ReaControl's, unverified on a desk until the census asks the operator for
  * it and records what the desk answers; a wrong row shows up there as a mismatch (docs/census.md).
  */
-#include <diginet/diginet_census.h>
+#include <diginet/census.h>
 
 const struct diginet_section_button diginet_c24_section_buttons[] = {
 	{ 0x18, 0x00, 1, "F1", "Utility" },

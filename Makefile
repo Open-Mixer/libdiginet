@@ -26,8 +26,8 @@ DESTDIR ?=
 # The version is the VERSION file; the sonames' majors are in diginet.h. The header's version
 # string and the packaging copies are held to them by tests/conformance-packaging.sh.
 VERSION := $(shell cat VERSION)
-ABI     := $(shell sed -n 's/^\#define DIGINET_ABI  *\([0-9]*\)$$/\1/p' include/diginet/diginet.h)
-TABI    := $(shell sed -n 's/^\#define DIGINET_TRANSPORT_ABI  *\([0-9]*\)$$/\1/p' include/diginet/diginet.h)
+ABI     := $(shell sed -n 's/^\#define DIGINET_ABI  *\([0-9]*\)$$/\1/p' include/diginet/frame.h)
+TABI    := $(shell sed -n 's/^\#define DIGINET_TRANSPORT_ABI  *\([0-9]*\)$$/\1/p' include/diginet/frame.h)
 
 OBJS := src/diginet_frame.o src/diginet_msg.o src/diginet_codec.o src/diginet_decode.o src/diginet_census.o src/diginet_census_c24.o
 
@@ -296,9 +296,9 @@ install-common:
 	install -m 644 include/diginet/*.h $(DESTDIR)$(INCDIR)/diginet/
 	install -m 644 include/diginet/transport/*.h $(DESTDIR)$(INCDIR)/diginet/transport/
 	install -m 644 include/diginet/testsupport/*.h $(DESTDIR)$(INCDIR)/diginet/testsupport/
-	$(PCSED) packaging/libdiginet.pc.in > $(DESTDIR)$(PCDIR)/libdiginet.pc
-	$(PCSED) packaging/libdiginet-transport.pc.in > $(DESTDIR)$(PCDIR)/libdiginet-transport.pc
-	$(PCSED) packaging/libdiginet-emu.pc.in > $(DESTDIR)$(PCDIR)/libdiginet-emu.pc
+	$(PCSED) packaging/diginet.pc.in > $(DESTDIR)$(PCDIR)/diginet.pc
+	$(PCSED) packaging/diginet-transport.pc.in > $(DESTDIR)$(PCDIR)/diginet-transport.pc
+	$(PCSED) packaging/diginet-emu.pc.in > $(DESTDIR)$(PCDIR)/diginet-emu.pc
 	install -m 644 protocol/diginet.ksy $(DESTDIR)$(DATADIR)/diginet/
 	install -m 644 docs/diginet-probe.1 docs/diginet-packet-helper.1 docs/diginet-census.1 $(DESTDIR)$(MANDIR)/man1/
 

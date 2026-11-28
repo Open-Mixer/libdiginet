@@ -5,7 +5,7 @@ include /usr/share/dpkg/buildflags.mk
 
 MULTIARCH = $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
 
-# The sonames' majors are DIGINET_ABI and DIGINET_TRANSPORT_ABI of include/diginet/diginet.h;
+# The sonames' majors are DIGINET_ABI and DIGINET_TRANSPORT_ABI of include/diginet/frame.h;
 # the package names libdiginet0 and libdiginet-transport0 carry them, and
 # tests/conformance-packaging.sh holds the two to each other.
 %:

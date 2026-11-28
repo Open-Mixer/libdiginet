@@ -32,13 +32,13 @@
  * the timers of the mux and of every attached session, diginet_mux_poll() does both over its
  * io. The struct holds every desk and its session, so it must not be moved once initialised.
  */
-#ifndef DIGINET_MUX_H
-#define DIGINET_MUX_H
+#ifndef DIGINET_TRANSPORT_MUX_H
+#define DIGINET_TRANSPORT_MUX_H
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_io.h>
-#include <diginet/transport/diginet_session.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/io.h>
+#include <diginet/transport/session.h>
 
 #ifdef __cplusplus
 extern "C" {
