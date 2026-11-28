@@ -41,6 +41,13 @@ PKG_CONFIG_SYSROOT_DIR="$tmp/root" PKG_CONFIG_LIBDIR="$tmp/root/usr/lib/pkgconfi
 	[ -f "$tmp/root/usr/include/diginet/diginet_census.h" ] ||
 	{ echo "FAIL: diginet-census, its manual page or diginet_census.h is not installed"; exit 1; }
 
+# make install sets the mode of the three binaries that carry cap_net_raw, 0750, and the packagings
+# restate it (the spec's %attr, the Debian postinst); only the owner and the group are the packaging's.
+for b in diginet-probe diginet-census diginet-packet-helper; do
+	m=$(stat -c %a "$tmp/root/usr/bin/$b" 2>/dev/null)
+	[ "$m" = 750 ] || { echo "FAIL: make install gives $b mode ${m:-none}, not 750"; exit 1; }
+done
+
 # The desk emulator is installed test support (libdiginet-emu): a consumer builds against it
 # through pkg-config alone, same as the protocol and transport above, and gets a real emulator
 # back, not a stub.
