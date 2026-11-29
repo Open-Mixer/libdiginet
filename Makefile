@@ -142,6 +142,7 @@ test: $(TESTS) tests/test_probe tests/test_anyif tests/test_emu_child tests/test
 	$(RUN_TEST) tests/test_install.sh
 	$(RUN_TEST) tests/conformance-packaging.sh
 	$(RUN_TEST) tests/test_workflows.sh
+	$(RUN_TEST) tests/test_release_packages.sh
 	$(RUN_TEST) tests/test_run_test.sh
 	$(RUN_TEST) tests/test_census_derived.sh
 	OPENMIXER_DOTGITHUB=$(OPENMIXER_DOTGITHUB) $(RUN_TEST) tests/test_workflow_cells.sh
@@ -307,7 +308,7 @@ install-common:
 install: libdiginet.a libdiginet-transport.a libdiginet-emu.a $(PROBE) $(HELPER) $(CENSUS) install-common
 	install -d $(DESTDIR)$(LIBDIR)
 	install -m 644 libdiginet.a libdiginet-transport.a libdiginet-emu.a $(DESTDIR)$(LIBDIR)/
-	install -m 755 $(PROBE) $(HELPER) $(CENSUS) $(DESTDIR)$(BINDIR)/
+	install -m 750 $(PROBE) $(HELPER) $(CENSUS) $(DESTDIR)$(BINDIR)/
 
 # The packages: shared libraries with their soname links, the probe linked against them.
 install-shared: shared libdiginet-emu.a $(HELPER) install-common
@@ -318,7 +319,7 @@ install-shared: shared libdiginet-emu.a $(HELPER) install-common
 	ln -sf libdiginet.so.$(ABI) $(DESTDIR)$(LIBDIR)/libdiginet.so
 	ln -sf $(TSO) $(DESTDIR)$(LIBDIR)/libdiginet-transport.so.$(TABI)
 	ln -sf libdiginet-transport.so.$(TABI) $(DESTDIR)$(LIBDIR)/libdiginet-transport.so
-	install -m 755 build/diginet-probe build/diginet-census $(HELPER) $(DESTDIR)$(BINDIR)/
+	install -m 750 build/diginet-probe build/diginet-census $(HELPER) $(DESTDIR)$(BINDIR)/
 
 clean:
 	rm -f $(OBJS) $(OBJS:.o=.d) $(TOBJS) $(TOBJS:.o=.d) $(EOBJS) $(EOBJS:.o=.d) \

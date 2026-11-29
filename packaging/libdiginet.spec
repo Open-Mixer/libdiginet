@@ -3,7 +3,7 @@
 # libdiginet-transport, the wire under it, from one source and one version; diginet-tools
 # carries diginet-probe, diginet-census and diginet-packet-helper.
 Name:           libdiginet
-Version:        0.1.11
+Version:        0.1.12
 # The sonames' majors. rpm derives this package's provides and every consumer's requires from
 # them. They copy DIGINET_ABI and DIGINET_TRANSPORT_ABI of include/diginet/diginet.h, and
 # tests/conformance-packaging.sh (in make test) refuses a copy that disagrees.
@@ -124,6 +124,13 @@ make CFLAGS="%{optflags}" test
 %{_mandir}/man1/diginet-packet-helper.1*
 
 %changelog
+* Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.1.12-1
+- The Debian packages are built again, in every cell (trixie amd64 and arm64),
+  beside the RPMs (#36).
+- make install gives diginet-probe, diginet-census and diginet-packet-helper
+  mode 0750; the packagings restate it with the owner and group (#36).
+- No change to the library or its ABI.
+
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.1.11-1
 - fuzz_mux: every frame routed to a present desk's open session is read once
   by it, whatever its command; a recorded abort exits 134 without a core, so

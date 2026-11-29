@@ -1,3 +1,13 @@
+libdiginet (0.1.12) unstable; urgency=medium
+
+  * The Debian packages are built again, in every cell (trixie amd64 and
+    arm64), beside the RPMs (#36).
+  * make install gives diginet-probe, diginet-census and diginet-packet-helper
+    mode 0750; the packagings restate it with the owner and group (#36).
+  * No change to the library or its ABI.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 28 Nov 2026 20:45:00 +0100
+
 libdiginet (0.1.11) unstable; urgency=medium
 
   * fuzz_mux: every frame routed to a present desk's open session is read

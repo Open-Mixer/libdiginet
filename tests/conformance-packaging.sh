@@ -36,7 +36,7 @@ check() {
 	spec_abi=$(sed -n 's/^%global abi  *//p' "$spec")
 	spec_tabi=$(sed -n 's/^%global tabi  *//p' "$spec")
 	deb_ver=$(sed -n '1s/^[^ ]* (\([^)]*\)).*/\1/p' "$t/debian/changelog")
-	deb_ver=${deb_ver%%~*}   # an untagged build stamps ~git<sha> on the top entry
+	deb_ver=${deb_ver%%[~+]git*}   # an untagged build stamps ~git or +git<time>.<sha> on the top entry (a dry run and a staged build take +git)
 	deb_abi=$(sed -n 's/^Package: libdiginet\([0-9][0-9]*\)$/\1/p' "$t/debian/control")
 	deb_tabi=$(sed -n 's/^Package: libdiginet-transport\([0-9][0-9]*\)$/\1/p' "$t/debian/control")
 

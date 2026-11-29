@@ -52,7 +52,7 @@ pkg-config --modversion libdiginet
 test -f /usr/share/diginet/diginet.ksy
 
 # R14 (docs/protocol.md): install drops file capabilities, so each binary that needs one is asked.
-for b in /usr/bin/diginet-probe /usr/bin/diginet-packet-helper; do
+for b in /usr/bin/diginet-probe /usr/bin/diginet-census /usr/bin/diginet-packet-helper; do
 	caps=$(getcap "$b")
 	echo "$caps"
 	echo "$caps" | grep -q 'cap_net_raw[=+]ep' || { echo "FAIL: $b has no cap_net_raw"; exit 1; }
