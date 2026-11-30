@@ -23,6 +23,11 @@
 #      repository passes the builds none), so the two plans cannot drift from the builds;
 #   E. each plan, rendered by the shared matrix.sh on a tag, is the quick set of its kind with a quick wave and the
 #      whole matrix with a full one.
+# And over release.yml again:
+#   F. both builds run: no rpm or deb job is switched off with `enabled: false`. Every package is built in every cell
+#      (owner ruling 2026-11-26, the full matrix); the deb job switched off left devel wave n4's libdiginet 0.1.11 an
+#      rpm-only release, with no libdiginet0, libdiginet-transport0, libdiginet-dev or diginet-tools in the deb tree
+#      (libdiginet#36).
 # Without the checkout D and E are reported as not run (exit 77), never as a pass.
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
@@ -102,6 +107,11 @@ for kind in ("rpm", "deb"):
         no("install-%s: download-artifact asks for %r, not %r (C)" % (kind, got, art[kind]))
     with open(out, "a") as f:
         f.write("%s\t%s\t%s\n" % (kind, json.dumps(json.loads(p["releases"])), json.dumps(json.loads(p["arches"]))))
+# F
+for kind in ("rpm", "deb"):
+    w = ((jobs.get(kind) or {}).get("with") or {})
+    if str(w.get("enabled", True)).strip().lower() in ("false", "0"):
+        no("job %s: enabled: false, so the release builds no %s in any cell (F; libdiginet#36)" % (kind, kind))
 print("release.yml: %d jobs, %d release-matrix plans" % (len(jobs), len(plans)))
 sys.exit(bad)
 PY
