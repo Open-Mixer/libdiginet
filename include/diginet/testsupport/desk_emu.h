@@ -11,14 +11,14 @@
  * It runs on caller time and keeps its frames to the host in a small queue, so a test can
  * drive it in-process with a virtual clock, or pump it over a socket.
  */
-#ifndef DIGINET_DESK_EMU_H
-#define DIGINET_DESK_EMU_H
+#ifndef DIGINET_TESTSUPPORT_DESK_EMU_H
+#define DIGINET_TESTSUPPORT_DESK_EMU_H
 
 #include <stddef.h>
 #include <stdint.h>
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
 
 #define EMU_OUT_MAX   256
 #define EMU_LOG_MAX   4096

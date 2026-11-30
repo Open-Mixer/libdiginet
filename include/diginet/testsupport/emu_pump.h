@@ -4,14 +4,14 @@
  * The desk emulator over a descriptor, on the real clock: read what the host sent, run the
  * desk's timers and announces, write what the desk has to say.
  */
-#ifndef DIGINET_EMU_PUMP_H
-#define DIGINET_EMU_PUMP_H
+#ifndef DIGINET_TESTSUPPORT_EMU_PUMP_H
+#define DIGINET_TESTSUPPORT_EMU_PUMP_H
 
 #include <errno.h>
 #include <sys/socket.h>
 
 #include <diginet/testsupport/desk_emu.h>
-#include <diginet/transport/diginet_io.h>
+#include <diginet/transport/io.h>
 
 static inline void emu_pump_fd(struct desk_emu *e, int fd, uint64_t *next_announce, uint64_t period_us)
 {

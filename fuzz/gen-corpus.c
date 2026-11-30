@@ -20,9 +20,9 @@
 
 #include "golden.h"
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_session.h>   /* DIGINET_QUEUE_MAX */
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/session.h>   /* DIGINET_QUEUE_MAX */
 
 /* ---- a growable byte buffer, one seed at a time ---- */
 struct seed {

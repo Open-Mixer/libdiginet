@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
-/* The session state machine (include/diginet/transport/diginet_session.h). */
+/* The session state machine (include/diginet/transport/session.h). */
 #include <string.h>
 
-#include <diginet/transport/diginet_session.h>
+#include <diginet/transport/session.h>
 
 static const uint8_t BROADCAST[DIGINET_MAC_LEN] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
 

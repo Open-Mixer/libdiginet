@@ -11,11 +11,11 @@ tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
 make -s -C "$top" install PREFIX=/usr DESTDIR="$tmp/root" >/dev/null || { echo "FAIL: make install"; exit 1; }
 cat > "$tmp/consumer.c" <<'C'
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_io.h>
-#include <diginet/transport/diginet_session.h>
-#include <diginet/transport/diginet_mux.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/io.h>
+#include <diginet/transport/session.h>
+#include <diginet/transport/mux.h>
 int main(void)
 {
 	struct diginet_session_config c;
@@ -31,14 +31,14 @@ int main(void)
 }
 C
 PKG_CONFIG_SYSROOT_DIR="$tmp/root" PKG_CONFIG_LIBDIR="$tmp/root/usr/lib/pkgconfig" \
-	sh -c "${CC:-cc} '$tmp/consumer.c' \$(pkg-config --cflags --libs libdiginet-transport) -o '$tmp/consumer'" ||
+	sh -c "${CC:-cc} '$tmp/consumer.c' \$(pkg-config --cflags --libs diginet-transport) -o '$tmp/consumer'" ||
 	{ echo "FAIL: a consumer does not build against the installed tree"; exit 1; }
 "$tmp/consumer" || { echo "FAIL: the consumer gave the wrong answer"; exit 1; }
 
 [ -x "$tmp/root/usr/bin/diginet-packet-helper" ] && [ -f "$tmp/root/usr/share/man/man1/diginet-packet-helper.1" ] ||
 	{ echo "FAIL: diginet-packet-helper or its manual page is not installed"; exit 1; }
 [ -x "$tmp/root/usr/bin/diginet-census" ] && [ -f "$tmp/root/usr/share/man/man1/diginet-census.1" ] &&
-	[ -f "$tmp/root/usr/include/diginet/diginet_census.h" ] ||
+	[ -f "$tmp/root/usr/include/diginet/census.h" ] ||
 	{ echo "FAIL: diginet-census, its manual page or diginet_census.h is not installed"; exit 1; }
 
 # make install sets the mode of the three binaries that carry cap_net_raw, 0750, and the packagings
@@ -53,7 +53,7 @@ done
 # back, not a stub.
 cat > "$tmp/emu_consumer.c" <<'C'
 #include <string.h>
-#include <diginet/diginet.h>
+#include <diginet/frame.h>
 #include <diginet/testsupport/desk_emu.h>
 int main(void)
 {
@@ -72,7 +72,7 @@ int main(void)
 }
 C
 PKG_CONFIG_SYSROOT_DIR="$tmp/root" PKG_CONFIG_LIBDIR="$tmp/root/usr/lib/pkgconfig" \
-	sh -c "${CC:-cc} '$tmp/emu_consumer.c' \$(pkg-config --cflags --libs libdiginet-emu) -o '$tmp/emu_consumer'" ||
+	sh -c "${CC:-cc} '$tmp/emu_consumer.c' \$(pkg-config --cflags --libs diginet-emu) -o '$tmp/emu_consumer'" ||
 	{ echo "FAIL: a consumer does not build against the installed libdiginet-emu"; exit 1; }
 "$tmp/emu_consumer" || { echo "FAIL: the installed desk emulator gave the wrong answer"; exit 1; }
 
@@ -84,7 +84,7 @@ for pc in libdiginet libdiginet-transport libdiginet-emu; do
 done
 # The packages install with install-shared: their development package carries the emulator too.
 make -s -C "$top" install-shared PREFIX=/usr DESTDIR="$tmp/pkg" >/dev/null || { echo "FAIL: make install-shared"; exit 1; }
-for f in usr/lib/libdiginet-emu.a usr/lib/pkgconfig/libdiginet-emu.pc usr/include/diginet/testsupport/desk_emu.h \
+for f in usr/lib/libdiginet-emu.a usr/lib/pkgconfig/diginet-emu.pc usr/include/diginet/testsupport/desk_emu.h \
 	usr/include/diginet/testsupport/emu_pump.h usr/include/diginet/testsupport/netns.h \
 	usr/include/diginet/testsupport/emu_child.h; do
 	[ -f "$tmp/pkg/$f" ] || { echo "FAIL: install-shared does not install $f"; exit 1; }

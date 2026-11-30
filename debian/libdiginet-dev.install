@@ -1,8 +1,8 @@
 usr/include/diginet
 usr/lib/*/libdiginet.so
 usr/lib/*/libdiginet-transport.so
-usr/lib/*/pkgconfig/libdiginet.pc
-usr/lib/*/pkgconfig/libdiginet-transport.pc
-usr/lib/*/pkgconfig/libdiginet-emu.pc
+usr/lib/*/pkgconfig/diginet.pc
+usr/lib/*/pkgconfig/diginet-transport.pc
+usr/lib/*/pkgconfig/diginet-emu.pc
 usr/lib/*/libdiginet-emu.a
 usr/share/diginet/diginet.ksy

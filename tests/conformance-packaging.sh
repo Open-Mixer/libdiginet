@@ -24,7 +24,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 check() {
 	t=$1 bad=0
 	ver=$(cat "$t/VERSION" 2>/dev/null)
-	hdr=$t/include/diginet/diginet.h spec=$t/packaging/libdiginet.spec
+	hdr=$t/include/diginet/frame.h spec=$t/packaging/libdiginet.spec
 	hver=$(sed -n 's/^#define DIGINET_VERSION_STRING "\(.*\)"/\1/p' "$hdr")
 	abi=$(sed -n 's/^#define DIGINET_ABI  *\([0-9][0-9]*\)$/\1/p' "$hdr")
 	tabi=$(sed -n 's/^#define DIGINET_TRANSPORT_ABI  *\([0-9][0-9]*\)$/\1/p' "$hdr")
@@ -81,7 +81,7 @@ check() {
 plant() { # dir [sed-expression file]
 	mkdir -p "$1/include/diginet" "$1/packaging" "$1/debian"
 	cp "$ROOT/VERSION" "$1/"
-	cp "$ROOT/include/diginet/diginet.h" "$1/include/diginet/"
+	cp "$ROOT/include/diginet/frame.h" "$1/include/diginet/"
 	cp "$ROOT/packaging/libdiginet.spec" "$1/packaging/"
 	cp "$ROOT/debian/changelog" "$ROOT/debian/control" "$ROOT"/debian/*.install "$ROOT"/debian/*.postinst "$1/debian/"
 	cp "$ROOT/packaging/diginet-tools.sysusers" "$1/packaging/" 2>/dev/null || :
@@ -109,4 +109,4 @@ if check "$tmp/order" >/dev/null; then
 	exit 2
 fi
 check "$ROOT" || exit 1
-echo "conformance-packaging: VERSION $(cat "$ROOT/VERSION"), sonames $(sed -n 's/^#define DIGINET_ABI  *//p' "$ROOT/include/diginet/diginet.h")/$(sed -n 's/^#define DIGINET_TRANSPORT_ABI  *//p' "$ROOT/include/diginet/diginet.h") agree everywhere; the cap_net_raw binaries are root:diginet 0750"
+echo "conformance-packaging: VERSION $(cat "$ROOT/VERSION"), sonames $(sed -n 's/^#define DIGINET_ABI  *//p' "$ROOT/include/diginet/frame.h")/$(sed -n 's/^#define DIGINET_TRANSPORT_ABI  *//p' "$ROOT/include/diginet/frame.h") agree everywhere; the cap_net_raw binaries are root:diginet 0750"

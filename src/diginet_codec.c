@@ -5,7 +5,7 @@
  * the assumptions A1-A8 are the section "Assumptions"). */
 #include <string.h>
 
-#include <diginet/diginet_codec.h>
+#include <diginet/codec.h>
 
 /* ---- personalities ---------------------------------------------------------------- */
 

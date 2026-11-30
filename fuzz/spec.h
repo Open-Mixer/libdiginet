@@ -114,7 +114,7 @@ static const struct spec_desk SPEC_PC = { "MAINUNIT", 0x00, 8, 8, 0x09, 1 };
 
 /* ---- the library's API, as its header promises it ---------------------------------------- */
 
-/* The return codes. contract: include/diginet/diginet.h:58-72 */
+/* The return codes. contract: include/diginet/frame.h:58-72 */
 #define SPEC_OK           0
 #define SPEC_E_ARG        (-1)
 #define SPEC_E_SHORT      (-2)
@@ -128,21 +128,21 @@ static const struct spec_desk SPEC_PC = { "MAINUNIT", 0x00, 8, 8, 0x09, 1 };
 #define SPEC_E_REFUSED    (-10)
 #define SPEC_E_RANGE      (-11)
 
-/* The event kinds. contract: include/diginet/diginet_codec.h:181-195 */
+/* The event kinds. contract: include/diginet/codec.h:181-195 */
 enum {
 	SPEC_EV_FADER = 1, SPEC_EV_TOUCH, SPEC_EV_STRIP_BUTTON, SPEC_EV_SECTION_BUTTON,
 	SPEC_EV_VPOT, SPEC_EV_JOG, SPEC_EV_RING, SPEC_EV_METER, SPEC_EV_STRIP_LEDS,
 	SPEC_EV_SCRIBBLE, SPEC_EV_COUNTER, SPEC_EV_SYSTEM, SPEC_EV_OTHER,
 };
 
-/* The key of a command, kind << 16 | address. contract: include/diginet/diginet_codec.h:52-66 */
+/* The key of a command, kind << 16 | address. contract: include/diginet/codec.h:52-66 */
 enum {
 	SPEC_KEY_FADER = 1, SPEC_KEY_LED, SPEC_KEY_RING, SPEC_KEY_METER, SPEC_KEY_LEDS,
 	SPEC_KEY_COUNTER, SPEC_KEY_SCRIBBLE, SPEC_KEY_INPUT, SPEC_KEY_KEEPALIVE,
 };
 #define SPEC_KEY(kind, addr) ((uint32_t)(kind) << 16 | ((uint32_t)(addr) & 0xffff))
 
-/* The longest command an encoder makes. contract: include/diginet/diginet_codec.h:50 */
+/* The longest command an encoder makes. contract: include/diginet/codec.h:50 */
 #define SPEC_CMD_MAX     24
 
 /* ---- reading bytes ------------------------------------------------------------------------- */

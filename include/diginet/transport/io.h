@@ -12,13 +12,13 @@
  * The second can be opened by a small privileged helper and handed to an unprivileged process
  * over a Unix socket.
  */
-#ifndef DIGINET_IO_H
-#define DIGINET_IO_H
+#ifndef DIGINET_TRANSPORT_IO_H
+#define DIGINET_TRANSPORT_IO_H
 
 #include <stddef.h>
 #include <stdint.h>
 
-#include <diginet/diginet.h>
+#include <diginet/frame.h>
 
 #ifdef __cplusplus
 extern "C" {

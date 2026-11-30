@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
-/* The descriptor io and the packet socket (include/diginet/transport/diginet_io.h). */
+/* The descriptor io and the packet socket (include/diginet/transport/io.h). */
 #include <errno.h>
 #include <poll.h>
 #include <spawn.h>
@@ -15,8 +15,8 @@
 #include <sys/wait.h>
 #include <linux/if_packet.h>
 
-#include <diginet/transport/diginet_io.h>
-#include <diginet/transport/diginet_mux.h>
+#include <diginet/transport/io.h>
+#include <diginet/transport/mux.h>
 
 uint64_t diginet_clock_us(void)
 {

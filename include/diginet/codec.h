@@ -14,7 +14,7 @@
 #ifndef DIGINET_CODEC_H
 #define DIGINET_CODEC_H
 
-#include <diginet/diginet.h>
+#include <diginet/frame.h>
 
 #ifdef __cplusplus
 extern "C" {

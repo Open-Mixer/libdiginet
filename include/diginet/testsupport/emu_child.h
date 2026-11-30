@@ -9,8 +9,8 @@
  * program at the end. libsurface's surface-c24 and the console's surface-native addon are tested
  * this way: the scenario stays with each of them, this is the harness under both.
  */
-#ifndef DIGINET_EMU_CHILD_H
-#define DIGINET_EMU_CHILD_H
+#ifndef DIGINET_TESTSUPPORT_EMU_CHILD_H
+#define DIGINET_TESTSUPPORT_EMU_CHILD_H
 
 #include <fcntl.h>
 #include <signal.h>
@@ -21,7 +21,7 @@
 #include <unistd.h>
 #include <sys/wait.h>
 
-#include <diginet/diginet_codec.h>
+#include <diginet/codec.h>
 #include <diginet/testsupport/emu_pump.h>
 #include <diginet/testsupport/netns.h>
 

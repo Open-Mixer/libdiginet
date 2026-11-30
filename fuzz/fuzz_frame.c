@@ -27,7 +27,7 @@
  *     `unknown` is the first 15 body bytes, the version the bytes at 15 and the name the
  *     bytes at 24, each up to its first NUL and at most 9, always terminated.
  */
-#include <diginet/diginet.h>
+#include <diginet/frame.h>
 
 #include "fuzz.h"
 
@@ -135,7 +135,7 @@ FUZZ_CHECK check_round_trip(const struct spec_frame *w)
 	 * contract: fuzz/spec.h SPEC_MAX_BODY (a 1500-byte payload); diginet.h:111-114
 	 * mutant: src/diginet_frame.c:102 `body_len > DIGINET_MAX_BODY_LEN` -> `body_len > DIGINET_MAX_BODY_LEN + 1`
 	 * input: body-past-max
-	 * mutant: include/diginet/diginet.h:37 `1514` -> `1515`
+	 * mutant: include/diginet/frame.h:37 `1514` -> `1515`
 	 * input: body-past-max */
 	if (!fits && n != SPEC_E_LENGTH)
 		abort();

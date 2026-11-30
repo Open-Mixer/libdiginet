@@ -33,8 +33,8 @@
  *   - refusal: diginet_body_check() refuses a body exactly when F0 13 xx 70 is in it, whole or
  *     cut short.
  */
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
 
 #include "fuzz.h"
 

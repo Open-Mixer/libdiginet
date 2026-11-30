@@ -15,7 +15,7 @@
  */
 #include "golden.h"
 
-#include <diginet/diginet.h>
+#include <diginet/frame.h>
 
 struct exp_msg {
 	uint8_t status, running, d1, d2;

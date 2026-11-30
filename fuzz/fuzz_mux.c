@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
 /* libFuzzer harness: THE DESK MUX (transport/src/diginet_mux.c), the table of desks of
- * include/diginet/transport/diginet_mux.h fed frames from any desk on any interface, in any
+ * include/diginet/transport/mux.h fed frames from any desk on any interface, in any
  * order, with desks attached and detached, commands submitted and time passing as the input
  * chooses. The sessions it runs are the library's (transport/src/diginet_session.c), which
  * fuzz_transport holds to their own model; this harness holds the mux to its own.
@@ -60,9 +60,9 @@
  */
 #include <errno.h>
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_mux.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/mux.h>
 
 #include "fuzz.h"
 
