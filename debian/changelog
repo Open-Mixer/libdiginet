@@ -1,3 +1,10 @@
+libdiginet (0.1.13) unstable; urgency=medium
+
+  * tests: the workflow self-test refuses a release build job switched off
+    (#39)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 22:49:26 +0100
+
 libdiginet (0.1.12) unstable; urgency=medium
 
   * The Debian packages are built again, in every cell (trixie amd64 and

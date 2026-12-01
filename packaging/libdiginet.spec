@@ -3,7 +3,7 @@
 # libdiginet-transport, the wire under it, from one source and one version; diginet-tools
 # carries diginet-probe, diginet-census and diginet-packet-helper.
 Name:           libdiginet
-Version:        0.1.12
+Version:        0.1.13
 # The sonames' majors. rpm derives this package's provides and every consumer's requires from
 # them. They copy DIGINET_ABI and DIGINET_TRANSPORT_ABI of include/diginet/diginet.h, and
 # tests/conformance-packaging.sh (in make test) refuses a copy that disagrees.
@@ -124,6 +124,10 @@ make CFLAGS="%{optflags}" test
 %{_mandir}/man1/diginet-packet-helper.1*
 
 %changelog
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.1.13-1
+- tests: the workflow self-test refuses a release build job switched off
+  (#39)
+
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.1.12-1
 - The Debian packages are built again, in every cell (trixie amd64 and arm64),
   beside the RPMs (#36).
