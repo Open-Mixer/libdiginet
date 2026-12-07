@@ -12,7 +12,7 @@ concurrency:
 jobs:
   test:
     name: build + test (${{ matrix.image }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     # A backstop only: every test carries its own timeout (tests/run-test.sh).
     timeout-minutes: 20
     strategy:
@@ -96,7 +96,7 @@ jobs:
 
   ksy:
     name: diginet.ksy compiles and reads the golden frames
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     container: debian:trixie
     steps:

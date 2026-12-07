@@ -21,7 +21,7 @@ concurrency:
 jobs:
   fuzz:
     name: fuzz the frame, the command grammar, the codecs and the session
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     # A backstop: fuzz-run spends 60 s on each of five harnesses, and fuzz-sabotage and
     # fuzz-records run seeds only.
     timeout-minutes: 40
