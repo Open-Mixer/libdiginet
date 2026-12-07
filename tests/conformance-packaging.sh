@@ -25,24 +25,22 @@ check() {
 	t=$1 bad=0
 	ver=$(cat "$t/VERSION" 2>/dev/null)
 	hdr=$t/include/diginet/diginet.h spec=$t/packaging/libdiginet.spec
-	hver=$(sed -n 's/^#define DIGINET_VERSION_STRING "\(.*\)"/\1/p' "$hdr")
 	abi=$(sed -n 's/^#define DIGINET_ABI  *\([0-9][0-9]*\)$/\1/p' "$hdr")
 	tabi=$(sed -n 's/^#define DIGINET_TRANSPORT_ABI  *\([0-9][0-9]*\)$/\1/p' "$hdr")
 	if [ -z "$ver" ] || [ -z "$abi" ] || [ -z "$tabi" ]; then
 		echo "  could not read VERSION, DIGINET_ABI or DIGINET_TRANSPORT_ABI"
 		return 1
 	fi
-	spec_ver=$(sed -n 's/^Version: *//p' "$spec")
 	spec_abi=$(sed -n 's/^%global abi  *//p' "$spec")
 	spec_tabi=$(sed -n 's/^%global tabi  *//p' "$spec")
-	deb_ver=$(sed -n '1s/^[^ ]* (\([^)]*\)).*/\1/p' "$t/debian/changelog")
-	deb_ver=${deb_ver%%[~+]git*}   # an untagged build stamps ~git or +git<time>.<sha> on the top entry (a dry run and a staged build take +git)
 	deb_abi=$(sed -n 's/^Package: libdiginet\([0-9][0-9]*\)$/\1/p' "$t/debian/control")
 	deb_tabi=$(sed -n 's/^Package: libdiginet-transport\([0-9][0-9]*\)$/\1/p' "$t/debian/control")
 
-	[ "$hver" = "$ver" ] || { echo "  ARM 1: diginet.h says $hver, VERSION says $ver"; bad=1; }
-	[ "$spec_ver" = "$ver" ] || { echo "  ARM 1: the spec says Version $spec_ver, VERSION says $ver"; bad=1; }
-	[ "$deb_ver" = "$ver" ] || { echo "  ARM 1: debian/changelog says $deb_ver, VERSION says $ver"; bad=1; }
+	if [ -d "${OPENMIXER_DOTGITHUB:-}" ]; then   # version-sites.txt: the list devel-bump.py raises, read by the shared action's script
+		vs=$(sh "$OPENMIXER_DOTGITHUB/.github/actions/version-sites/check.sh" "$t" 2>&1) || { echo "  ARM 1: $vs"; bad=1; }
+	else
+		echo "  ARM 1: OPENMIXER_DOTGITHUB (a checkout of Open-Mixer/.github at openmixer-v1) is not set: the version sites cannot be read"; bad=1
+	fi
 	[ "$spec_abi" = "$abi" ] || { echo "  ARM 2: the spec's abi is $spec_abi, DIGINET_ABI is $abi"; bad=1; }
 	[ "$deb_abi" = "$abi" ] || { echo "  ARM 2: debian/control builds libdiginet$deb_abi, DIGINET_ABI is $abi"; bad=1; }
 	[ "$spec_tabi" = "$tabi" ] || { echo "  ARM 3: the spec's tabi is $spec_tabi, DIGINET_TRANSPORT_ABI is $tabi"; bad=1; }
@@ -80,7 +78,7 @@ check() {
 
 plant() { # dir [sed-expression file]
 	mkdir -p "$1/include/diginet" "$1/packaging" "$1/debian"
-	cp "$ROOT/VERSION" "$1/"
+	cp "$ROOT/VERSION" "$ROOT/version-sites.txt" "$1/"
 	cp "$ROOT/include/diginet/diginet.h" "$1/include/diginet/"
 	cp "$ROOT/packaging/libdiginet.spec" "$1/packaging/"
 	cp "$ROOT/debian/changelog" "$ROOT/debian/control" "$ROOT"/debian/*.install "$ROOT"/debian/*.postinst "$1/debian/"
