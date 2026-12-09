@@ -1,0 +1,7 @@
+# Every site that writes this repository's version, one per line (tools/version-sites-check.sh says the format). ONE list,
+# two readers: tests/conformance-packaging.sh ARM 1 (CI) and ops devel-bump.py, which moves every site of a raise in the
+# same edit and refuses one that does not name the old version.
+VERSION	^([0-9]+\.[0-9]+\.[0-9]+)$
+packaging/libdiginet.spec	^Version:[ \t]*([0-9]+\.[0-9]+\.[0-9]+)[ \t]*$
+debian/changelog	^libdiginet \(([0-9]+\.[0-9]+\.[0-9]+)([~+]git[^)]*)?\) .*$
+include/diginet/diginet.h	^#define DIGINET_VERSION_STRING "([0-9]+\.[0-9]+\.[0-9]+)"$
