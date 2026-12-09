@@ -9,7 +9,7 @@ Version:        0.1.13
 # tests/conformance-packaging.sh (in make test) refuses a copy that disagrees.
 %global abi 0
 %global tabi 0
-Release:        1%{?dist}
+Release:        %{?omx_build}%{!?omx_build:1}%{?dist}
 Summary:        Drive a Digidesign Control|24 or ProControl surface from Linux
 
 License:        GPL-3.0-or-later
