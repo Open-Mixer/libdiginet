@@ -1,6 +1,6 @@
-usr/include/diginet/census.h
-usr/include/diginet/codec.h
-usr/include/diginet/frame.h
+usr/include/diginet/*.h
+usr/include/diginet/transport/*.h
+usr/include/diginet/testsupport/*.h
 usr/lib/*/libdiginet.so
 usr/lib/*/libdiginet-transport.so
 usr/lib/*/pkgconfig/diginet.pc
