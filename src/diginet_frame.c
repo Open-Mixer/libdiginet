@@ -5,8 +5,8 @@
  * the top-level seq, `header`, `announce`). */
 #include <string.h>
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
 
 static uint16_t rd16(const uint8_t *p) { return (uint16_t)((p[0] << 8) | p[1]); }
 static uint32_t rd32(const uint8_t *p)

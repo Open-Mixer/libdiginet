@@ -27,9 +27,9 @@ fi
 tmp=$(mktemp -d)
 cat > "$tmp/consumer.c" <<'C'
 #include <stdio.h>
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_session.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/session.h>
 int main(void)
 {
 	struct diginet_session_config c;
@@ -43,12 +43,12 @@ int main(void)
 	return c.keepalive_ms == 10000 && cmd.bytes[2] == 0x40 ? 0 : 1;
 }
 C
-cc "$tmp/consumer.c" $(pkg-config --cflags --libs libdiginet-transport) -o "$tmp/consumer"
+cc "$tmp/consumer.c" $(pkg-config --cflags --libs diginet-transport) -o "$tmp/consumer"
 "$tmp/consumer"
 # linked against the shared objects, not a copy
 ldd "$tmp/consumer" | grep -q 'libdiginet-transport\.so\.0 => /' || { echo "FAIL: not linked to libdiginet-transport.so.0"; exit 1; }
 ldd "$tmp/consumer" | grep -q 'libdiginet\.so\.0 => /' || { echo "FAIL: not linked to libdiginet.so.0"; exit 1; }
-pkg-config --modversion libdiginet
+pkg-config --modversion diginet
 test -f /usr/share/diginet/diginet.ksy
 
 # R14 (docs/protocol.md): install drops file capabilities, so each binary that needs one is asked.

@@ -1,3 +1,14 @@
+libdiginet (0.2.0) unstable; urgency=medium
+
+  * The naming standard: the headers say what they hold, <diginet/frame.h>,
+    <diginet/census.h>, <diginet/codec.h>, <diginet/transport/io.h>,
+    <diginet/transport/mux.h>, <diginet/transport/session.h>.
+  * The pkg-config files are diginet, diginet-transport and diginet-emu.
+  * An incompatible change for a consumer, which spells the new names; the
+    sonames stay at 0.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 14 Dec 2026 09:00:00 +0100
+
 libdiginet (0.1.13) unstable; urgency=medium
 
   * tests: the workflow self-test refuses a release build job switched off

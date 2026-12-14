@@ -38,8 +38,8 @@
 #include <linux/if_ether.h>
 #include <linux/if_packet.h>
 
-#include <diginet/transport/diginet_io.h>
-#include <diginet/transport/diginet_mux.h>
+#include <diginet/transport/io.h>
+#include <diginet/transport/mux.h>
 
 static const uint8_t DESK_A[6] = { 0x00, 0xa0, 0x7e, 0x24, 0x00, 0x0a };
 static const uint8_t DESK_B[6] = { 0x00, 0xa0, 0x7e, 0x24, 0x00, 0x0b };

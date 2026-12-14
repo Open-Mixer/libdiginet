@@ -33,8 +33,8 @@
 #include "golden.h"
 #include <diginet/testsupport/desk_emu.h>
 
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_session.h>
+#include <diginet/codec.h>
+#include <diginet/transport/session.h>
 
 static const uint8_t DESK_MAC[6] = { 0x00, 0xa0, 0x7e, 0x24, 0x00, 0x01 };
 static const uint8_t HOST_MAC[6] = { 0x02, 0x00, 0x00, 0x00, 0x00, 0x01 };

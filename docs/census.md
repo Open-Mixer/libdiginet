@@ -1,7 +1,7 @@
 # The census: every control of the desk, checked
 
 `diginet-census` walks every control a desk has, one by one, with an operator at the desk, and records what the
-desk did. The inventory it walks is in the library (`include/diginet/diginet_census.h`): 1168 controls on a
+desk did. The inventory it walks is in the library (`include/diginet/census.h`): 1168 controls on a
 Control|24, 556 the desk sends (24 faders, 24 touch caps, 312 strip buttons, 24 V-Pots, the jog wheel, 171
 section buttons) and 612 the host writes (24 fader motors, 312 strip-button lamps, 24 rings, 48 meter columns, 24
 sets of automation LEDs, 48 scribble addresses, the counter, the counter LEDs, 130 section-button lamps). The

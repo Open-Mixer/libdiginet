@@ -3,9 +3,9 @@
 # libdiginet-transport, the wire under it, from one source and one version; diginet-tools
 # carries diginet-probe, diginet-census and diginet-packet-helper.
 Name:           libdiginet
-Version:        0.1.13
+Version:        0.2.0
 # The sonames' majors. rpm derives this package's provides and every consumer's requires from
-# them. They copy DIGINET_ABI and DIGINET_TRANSPORT_ABI of include/diginet/diginet.h, and
+# them. They copy DIGINET_ABI and DIGINET_TRANSPORT_ABI of include/diginet/frame.h, and
 # tests/conformance-packaging.sh (in make test) refuses a copy that disagrees.
 %global abi 0
 %global tabi 0
@@ -42,9 +42,9 @@ Summary:        Development files for libdiginet and libdiginet-transport
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 
 %description devel
-Headers, pkg-config files (libdiginet, libdiginet-transport) and the Kaitai Struct grammar of
+Headers, pkg-config files (diginet, diginet-transport) and the Kaitai Struct grammar of
 the protocol, diginet.ksy, for building programs that drive a Control|24 or ProControl; and
-libdiginet-emu, a static desk emulator with its headers and pkg-config file, for testing them
+diginet-emu, a static desk emulator with its headers and pkg-config file, for testing them
 without a desk.
 Its documentation is on openmixer.org.
 
@@ -104,9 +104,9 @@ make CFLAGS="%{optflags}" test
 %{_libdir}/libdiginet-emu.a
 %{_libdir}/libdiginet.so
 %{_libdir}/libdiginet-transport.so
-%{_libdir}/pkgconfig/libdiginet.pc
-%{_libdir}/pkgconfig/libdiginet-transport.pc
-%{_libdir}/pkgconfig/libdiginet-emu.pc
+%{_libdir}/pkgconfig/diginet.pc
+%{_libdir}/pkgconfig/diginet-transport.pc
+%{_libdir}/pkgconfig/diginet-emu.pc
 %dir %{_datadir}/diginet
 %{_datadir}/diginet/diginet.ksy
 
@@ -124,6 +124,14 @@ make CFLAGS="%{optflags}" test
 %{_mandir}/man1/diginet-packet-helper.1*
 
 %changelog
+* Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.2.0-1
+- The naming standard: the headers say what they hold, <diginet/frame.h>,
+  <diginet/census.h>, <diginet/codec.h>, <diginet/transport/io.h>,
+  <diginet/transport/mux.h>, <diginet/transport/session.h>.
+- The pkg-config files are diginet, diginet-transport and diginet-emu.
+- An incompatible change for a consumer, which spells the new names; the
+  sonames stay at 0.
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.1.13-1
 - tests: the workflow self-test refuses a release build job switched off
   (#39)

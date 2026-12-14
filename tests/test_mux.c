@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
-/* The desk mux (diginet_mux.h) against desk emulators on two interfaces, on a virtual clock: the
+/* The desk mux (mux.h) against desk emulators on two interfaces, on a virtual clock: the
  * io hands each frame the mux sends to the emulator on the interface it names, and each
  * emulator's frames to the mux with its interface.
  *
@@ -28,8 +28,8 @@
 #include "golden.h"
 #include <diginet/testsupport/desk_emu.h>
 
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_mux.h>
+#include <diginet/codec.h>
+#include <diginet/transport/mux.h>
 
 #define MS 1000ull
 #define S  1000000ull

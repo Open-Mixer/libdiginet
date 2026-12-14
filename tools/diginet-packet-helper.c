@@ -16,8 +16,8 @@
 #include <unistd.h>
 #include <sys/socket.h>
 
-#include <diginet/diginet.h>
-#include <diginet/transport/diginet_io.h>
+#include <diginet/frame.h>
+#include <diginet/transport/io.h>
 
 #define CHANNEL 3
 

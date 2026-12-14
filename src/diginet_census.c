@@ -4,7 +4,7 @@
  * The census of a desk: the controls in walking order, built from the personality (strips,
  * scribble width, counter address) and the section-button table. docs/census.md.
  */
-#include <diginet/diginet_census.h>
+#include <diginet/census.h>
 #include <stdio.h>
 #include <string.h>
 

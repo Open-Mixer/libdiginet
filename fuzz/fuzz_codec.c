@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
-/* libFuzzer harness: THE CONTROLS (src/diginet_codec.c), every encoder diginet_codec.h
+/* libFuzzer harness: THE CONTROLS (src/diginet_codec.c), every encoder codec.h
  * declares, the personalities, the text helpers of the scribble strip and the counter, and
  * the meter and ring helpers.
  *
@@ -25,7 +25,7 @@
  *                                         diginet_counter_encode
  *   14 u32 n, u16 mask                    diginet_meter_mask, diginet_meter_segments,
  *                                         ring_dot and _fill
- * Each argument is read at the width of its type in diginet_codec.h: an `unsigned` or an `int`
+ * Each argument is read at the width of its type in codec.h: an `unsigned` or an `int`
  * as a u32 (an `int` its two's complement), a uint16_t as a u16, every other byte a u8, so an
  * encoder that cuts an argument short before it checks the range shows. The scribble address
  * of op 12 is a u8 & 7f, a valid address, since that op checks the text and not the range;
@@ -33,7 +33,7 @@
  * personality is none.
  *
  * The harness works out what each call owes from docs/protocol.md (the bytes of each
- * control) and from the comments of diginet_codec.h (the range each encoder takes), with the
+ * control) and from the comments of codec.h (the range each encoder takes), with the
  * two desks of fuzz/spec.h, and holds the library to that. No expected value comes from the
  * library.
  *
@@ -42,27 +42,27 @@
  *     name, and no other name or desk is one; the text of ops 12 and 13 is also read as a
  *     name, and selects a desk exactly when it is that desk's whole name.
  *   - refusal: the system family, function 0x70, is never encoded.
- *   - range: an encoder succeeds exactly for the arguments its comment in diginet_codec.h
+ *   - range: an encoder succeeds exactly for the arguments its comment in codec.h
  *     takes, fails with the code it gives otherwise, and leaves the command untouched when it
  *     fails.
  *   - bytes: what an encoder makes is the message docs/protocol.md gives for the control, byte
  *     for byte, its key names the address it writes, and only scribble and counter writes are
  *     display writes.
- *   - text: diginet_scribble_text() writes the characters diginet_codec.h:141-144 gives and
+ *   - text: diginet_scribble_text() writes the characters codec.h:141-144 gives and
  *     reports the bytes it used; diginet_seg7() draws each character with the segments a
  *     seven-segment display lights for it; diginet_counter_text() places digits and dots as
- *     diginet_codec.h:156-162 says; the meter mask and segment count, and the ring dot and
+ *     codec.h:156-162 says; the meter mask and segment count, and the ring dot and
  *     fill, light what they name.
  */
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
 
 #include "fuzz.h"
 
 #define OPS_MAX  256
 #define TEXT_MAX 64
 
-/* The ranges each encoder takes. contract: include/diginet/diginet_codec.h:78-174 */
+/* The ranges each encoder takes. contract: include/diginet/codec.h:78-174 */
 #define DATA_MAX   0x7f   /* a MIDI data byte: :117, :136, :160-161 */
 #define ID_MAX     0x3f   /* bit 6 of 90 bb (40 | id) is the press: :79 */
 #define DELTA_MIN  (-64)  /* dd = delta + 64 is a data byte: :97 */
@@ -175,7 +175,7 @@ static void owe(struct call *k)
 		return;
 	case RING: {
 		/* (tt | 40 if LED 1) b1 b2, b1 bits 6..0 LEDs 2..8, b2 bits 6..0 LEDs 9..15, LED L
-		 * bit L - 1 of the mask: docs/protocol.md:94, diginet_codec.h:107 */
+		 * bit L - 1 of the mask: docs/protocol.md:94, codec.h:107 */
 		if (k->a >= d->strips || k->b >> SPEC_RING_LEDS)
 			break;
 		uint8_t pl[3] = { (uint8_t)(k->a | (k->b & 1 ? 0x40 : 0)), 0, 0 };
@@ -231,7 +231,7 @@ static void owe(struct call *k)
 		return;
 	}
 	default:
-		/* SYSEX: diginet_codec.h:164-165, the device and function data bytes, the
+		/* SYSEX: codec.h:164-165, the device and function data bytes, the
 		 * system family refused, a payload of data bytes that fits a command */
 		if (k->a > DATA_MAX) {
 			k->want_rc = SPEC_E_ARG;
@@ -275,7 +275,7 @@ FUZZ_CHECK check_personality(void)
 	    diginet_personality_of(DIGINET_DESK_UNKNOWN))
 		abort();
 	/* An announce name selects its desk, and a name no source describes selects none.
-	 * contract: diginet_codec.h:44-45; docs/protocol.md:47
+	 * contract: codec.h:44-45; docs/protocol.md:47
 	 * mutant: src/diginet_codec.c:22 `!strcmp(name` -> `strcmp(name`
 	 * input: encoders-control24 */
 	if (diginet_personality_from_name(SPEC_C24.name) != c24 ||
@@ -290,7 +290,7 @@ FUZZ_CHECK check_personality_name(const char *name)
 	const struct spec_desk *want = !strcmp(name, SPEC_C24.name) ? &SPEC_C24 : !strcmp(name, SPEC_PC.name) ? &SPEC_PC : NULL;
 	const struct diginet_personality *p = diginet_personality_from_name(name);
 	/* A name from the input selects the desk it names in full, and any other name selects none.
-	 * contract: diginet_codec.h:44-45; docs/protocol.md:47
+	 * contract: codec.h:44-45; docs/protocol.md:47
 	 * mutant: src/diginet_codec.c:22 `!strcmp(name, personalities[i].announce_name)` -> `!strcmp(name + !!name[0], personalities[i].announce_name + 1)`
 	 * input: personality-names */
 	if (!p != !want || (want && p->device != want->device))
@@ -300,7 +300,7 @@ FUZZ_CHECK check_personality_name(const char *name)
 FUZZ_CHECK check_refusal(const struct call *k)
 {
 	/* The system family, function 0x70, is never encoded.
-	 * contract: docs/protocol.md:140-144; diginet_codec.h:164-165
+	 * contract: docs/protocol.md:140-144; codec.h:164-165
 	 * mutant: src/diginet_codec.c:71 `fn == DIGINET_FN_SYSTEM` -> `fn == 0x71`
 	 * input: sysex-system */
 	if (k->kind == SYSEX && k->b == SPEC_FN_SYSTEM && k->rc == SPEC_OK)
@@ -310,14 +310,14 @@ FUZZ_CHECK check_refusal(const struct call *k)
 FUZZ_CHECK check_range(const struct call *k)
 {
 	/* A failed call leaves the command as it was.
-	 * contract: diginet_codec.h:75-76
+	 * contract: codec.h:75-76
 	 * mutant: src/diginet_codec.c:76 `return DIGINET_E_SPACE;` -> `return out->len = 0, DIGINET_E_SPACE;`
 	 * input: out-of-range */
 	if (k->rc != SPEC_OK && memcmp(&k->out, &k->before, sizeof k->out))
 		abort();
 	/* An encoder succeeds exactly for the arguments its comment takes, and otherwise fails
 	 * with the code its comment gives.
-	 * contract: diginet_codec.h:75-174
+	 * contract: codec.h:75-174
 	 * mutant: src/diginet_codec.c:100 `strip >= p->strips` -> `strip > p->strips`
 	 * input: fader-past-last-strip
 	 * mutant: src/diginet_codec.c:100 `strip >= p->strips` -> `(uint8_t)strip >= p->strips`
@@ -349,15 +349,15 @@ FUZZ_CHECK check_bytes(const struct call *k)
 	if (k->out.len != k->want_len || memcmp(k->out.bytes, k->want, k->want_len))
 		abort();
 	/* Its key names the address it writes, by kind.
-	 * contract: diginet_codec.h:52-66
+	 * contract: codec.h:52-66
 	 * mutant: src/diginet_codec.c:229 `DIGINET_KEY(DIGINET_KEY_METER, ch)` -> `DIGINET_KEY(DIGINET_KEY_METER, channel)`
 	 * input: encoders-control24
-	 * mutant: include/diginet/diginet_codec.h:65 `<< 16` -> `<< 15`
+	 * mutant: include/diginet/codec.h:65 `<< 16` -> `<< 15`
 	 * input: encoders-control24 */
 	if (k->out.key != k->want_key)
 		abort();
 	/* Only scribble and counter writes are display writes, which a transport paces.
-	 * contract: diginet_codec.h:71; docs/protocol.md:60
+	 * contract: codec.h:71; docs/protocol.md:60
 	 * mutant: src/diginet_codec.c:88 `fn == DIGINET_FN_SCRIBBLE || fn == DIGINET_FN_COUNTER` -> `fn == DIGINET_FN_SCRIBBLE`
 	 * input: encoders-control24 */
 	if (k->out.display != k->want_display)
@@ -366,7 +366,7 @@ FUZZ_CHECK check_bytes(const struct call *k)
 
 /* ---- the text helpers ------------------------------------------------------------------- */
 
-/* The scribble text diginet_codec.h:141-144 gives: ASCII as it is, ".1" to ".9" the dot and
+/* The scribble text codec.h:141-144 gives: ASCII as it is, ".1" to ".9" the dot and
  * small digit glyph chr(digit) - 26 (docs/protocol.md:119), a byte past ASCII '?', spaces up
  * to n; and the number of text bytes used. */
 static size_t owed_scribble_text(const char *t, uint8_t *out, size_t n)
@@ -389,7 +389,7 @@ static size_t owed_scribble_text(const char *t, uint8_t *out, size_t n)
 /* The segments of each character the counter draws, a..g, bit 6 = a ... bit 0 = g
  * (docs/protocol.md:136): the drawing of each on a seven-segment display. A letter the display
  * draws one way is taken in either case; H and h are the one letter drawn both ways
- * (diginet_codec.h:152-154). */
+ * (codec.h:152-154). */
 static int owed_seg7(int c)
 {
 	static const struct { char c; const char *segs; } GLYPH[] = {
@@ -415,7 +415,7 @@ static int owed_seg7(int c)
 	return -1;
 }
 
-/* The counter text diginet_codec.h:156-162 gives: each character drawn on a digit, a '.' after
+/* The counter text codec.h:156-162 gives: each character drawn on a digit, a '.' after
  * a character its dot and any other '.' a blank digit with its dot, right-aligned on the 8
  * digits, dots bit k the digit k from the left; refused for a character the display cannot
  * draw, more than 8 digits, or a dot on the rightmost digit, which has no bit
@@ -456,8 +456,8 @@ FUZZ_CHECK check_text_scribble(const char *text, uint8_t *chars, size_t cap, siz
 	/* the whole buffer the call gets, so a write from n on shows */
 	memset(chars, 0xa5, cap);
 	size_t used = diginet_scribble_text(text, chars, n);
-	/* The scribble text is the characters diginet_codec.h:141-144 gives, and the bytes used.
-	 * contract: diginet_codec.h:141-144; docs/protocol.md:118-119
+	/* The scribble text is the characters codec.h:141-144 gives, and the bytes used.
+	 * contract: codec.h:141-144; docs/protocol.md:118-119
 	 * mutant: src/diginet_codec.c:275 `text[i + 1] - 26` -> `text[i + 1] - 25`
 	 * input: scribble-text
 	 * mutant: src/diginet_codec.c:279 `c < 0x80 ? c : '?'` -> `c`
@@ -465,7 +465,7 @@ FUZZ_CHECK check_text_scribble(const char *text, uint8_t *chars, size_t cap, siz
 	if (used != used_want || memcmp(chars, want, n))
 		abort();
 	/* The text is cut at n: no byte from n on is written.
-	 * contract: diginet_codec.h:141
+	 * contract: codec.h:141
 	 * mutant: src/diginet_codec.c:282 `o < n` -> `o <= n`
 	 * input: scribble-text */
 	if (!fuzz_all(chars + n, cap - n, 0xa5))
@@ -479,7 +479,7 @@ FUZZ_CHECK check_text_seg7(void)
 		same &= diginet_seg7((char)c) == owed_seg7((char)c);
 	/* Each character is drawn with the segments a seven-segment display lights for it, and a
 	 * character the display cannot draw has no pattern.
-	 * contract: docs/protocol.md:136; diginet_codec.h:152-155
+	 * contract: docs/protocol.md:136; codec.h:152-155
 	 * mutant: src/diginet_codec.c:312 `0x33` -> `0x32`
 	 * input: counter-text */
 	if (!same)
@@ -494,8 +494,8 @@ FUZZ_CHECK check_text_counter(const char *text, uint8_t *seg, size_t cap, uint8_
 	memset(seg, 0xa5, cap);
 	*dots = 0xa5;
 	int r = diginet_counter_text(text, seg, dots);
-	/* The counter text is the digits and dots diginet_codec.h:156-162 gives, or refused.
-	 * contract: diginet_codec.h:156-162; docs/protocol.md:137
+	/* The counter text is the digits and dots codec.h:156-162 gives, or refused.
+	 * contract: codec.h:156-162; docs/protocol.md:137
 	 * mutant: src/diginet_codec.c:362 `i == DIGINET_COUNTER_DIGITS - 1` -> `i == DIGINET_COUNTER_DIGITS`
 	 * input: counter-text-last-dot
 	 * mutant: src/diginet_codec.c:345 `!dot[n - 1]` -> `1`
@@ -503,7 +503,7 @@ FUZZ_CHECK check_text_counter(const char *text, uint8_t *seg, size_t cap, uint8_
 	if (r != want || (r == SPEC_OK && (memcmp(seg, want_seg, SPEC_DIGITS) || *dots != want_dots)))
 		abort();
 	/* The digits are seg[8]: no byte past them is written.
-	 * contract: diginet_codec.h:159, seg[DIGINET_COUNTER_DIGITS]
+	 * contract: codec.h:159, seg[DIGINET_COUNTER_DIGITS]
 	 * mutant: src/diginet_codec.c:367 `*dots = d;` -> `*dots = d, seg[DIGINET_COUNTER_DIGITS] = 0;`
 	 * input: counter-text */
 	if (!fuzz_all(seg + SPEC_DIGITS, cap - SPEC_DIGITS, 0xa5))
@@ -514,25 +514,25 @@ FUZZ_CHECK check_text_masks(unsigned n, uint16_t mask)
 {
 	unsigned lit = n > SPEC_METER_BITS ? SPEC_METER_BITS : n;
 	/* The meter mask of n segments is the n lowest bits, at most the 14 a meter has.
-	 * contract: docs/protocol.md:130; diginet_codec.h:116-121
+	 * contract: docs/protocol.md:130; codec.h:116-121
 	 * mutant: src/diginet_codec.c:205 `segments = DIGINET_METER_SEGMENTS;` -> `segments = 13;`
 	 * input: masks */
 	if (diginet_meter_mask(n) != (1u << lit) - 1)
 		abort();
 	/* A mask's segments are its count when it is a thermometer, and -1 when it is not.
-	 * contract: diginet_codec.h:122-124; docs/protocol.md:130
+	 * contract: codec.h:122-124; docs/protocol.md:130
 	 * mutant: src/diginet_codec.c:214 `(mask >> n) ? -1 : n` -> `n`
 	 * input: masks */
 	if (diginet_meter_segments(mask) != spec_segments(mask))
 		abort();
 	/* The ring dot lights LED pos + 1 alone, and nothing past the 15th.
-	 * contract: diginet_codec.h:112-113; docs/protocol.md:92
+	 * contract: codec.h:112-113; docs/protocol.md:92
 	 * mutant: src/diginet_codec.c:171 `pos < DIGINET_RING_LEDS` -> `pos <= DIGINET_RING_LEDS`
 	 * input: masks */
 	if (diginet_ring_dot(n) != (n < SPEC_RING_LEDS ? 1u << n : 0))
 		abort();
 	/* The ring fill lights the first n LEDs, n up to 15, and nothing past.
-	 * contract: diginet_codec.h:112-114; docs/protocol.md:92
+	 * contract: codec.h:112-114; docs/protocol.md:92
 	 * mutant: src/diginet_codec.c:176 `n <= DIGINET_RING_LEDS` -> `n < DIGINET_RING_LEDS`
 	 * input: masks */
 	if (diginet_ring_fill(n) != (n <= SPEC_RING_LEDS ? (1u << n) - 1 : 0))

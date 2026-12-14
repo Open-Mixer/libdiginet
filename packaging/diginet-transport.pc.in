@@ -2,9 +2,9 @@ prefix=@PREFIX@
 libdir=@LIBDIR@
 includedir=@INCDIR@
 
-Name: libdiginet-transport
+Name: diginet-transport
 Description: DigiNet wire layer: packet socket, session, keepalive, retransmit, pacing
 Version: @VERSION@
-Requires.private: libdiginet
+Requires.private: diginet
 Libs: -L${libdir} -ldiginet-transport -ldiginet
 Cflags: -I${includedir}

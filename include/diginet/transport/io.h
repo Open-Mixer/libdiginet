@@ -8,17 +8,17 @@
  *
  * Two kinds of packet socket: one bound to an interface (diginet_packet_open), driven through
  * struct diginet_io; and one bound to none (diginet_packet_open_any), which hears every
- * interface and sends out of the one a desk is on, driven by the desk mux (diginet_mux.h).
+ * interface and sends out of the one a desk is on, driven by the desk mux (mux.h).
  * The second can be opened by a small privileged helper and handed to an unprivileged process
  * over a Unix socket.
  */
-#ifndef DIGINET_IO_H
-#define DIGINET_IO_H
+#ifndef DIGINET_TRANSPORT_IO_H
+#define DIGINET_TRANSPORT_IO_H
 
 #include <stddef.h>
 #include <stdint.h>
 
-#include <diginet/diginet.h>
+#include <diginet/frame.h>
 
 #ifdef __cplusplus
 extern "C" {
