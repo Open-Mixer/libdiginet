@@ -3,7 +3,7 @@
 # libdiginet-transport, the wire under it, from one source and one version; diginet-tools
 # carries diginet-probe, diginet-census and diginet-packet-helper.
 Name:           libdiginet
-Version:        0.1.13
+Version:        0.2.0
 # The sonames' majors. rpm derives this package's provides and every consumer's requires from
 # them. They copy DIGINET_ABI and DIGINET_TRANSPORT_ABI of include/diginet/frame.h, and
 # tests/conformance-packaging.sh (in make test) refuses a copy that disagrees.
@@ -124,6 +124,14 @@ make CFLAGS="%{optflags}" test
 %{_mandir}/man1/diginet-packet-helper.1*
 
 %changelog
+* Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.2.0-1
+- The naming standard: the headers say what they hold, <diginet/frame.h>,
+  <diginet/census.h>, <diginet/codec.h>, <diginet/transport/io.h>,
+  <diginet/transport/mux.h>, <diginet/transport/session.h>.
+- The pkg-config files are diginet, diginet-transport and diginet-emu.
+- An incompatible change for a consumer, which spells the new names; the
+  sonames stay at 0.
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.1.13-1
 - tests: the workflow self-test refuses a release build job switched off
   (#39)
