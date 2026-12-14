@@ -2,7 +2,7 @@ prefix=@PREFIX@
 libdir=@LIBDIR@
 includedir=@INCDIR@
 
-Name: libdiginet
+Name: diginet
 Description: DigiNet protocol for the Digidesign Control|24 and ProControl surfaces
 Version: @VERSION@
 Libs: -L${libdir} -ldiginet

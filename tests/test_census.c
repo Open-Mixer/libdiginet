@@ -19,7 +19,7 @@
  *  E. the file named on the command line, when there is one: a desk's record reads back clean.
  */
 #include "golden.h"
-#include <diginet/diginet_census.h>
+#include <diginet/census.h>
 #include <diginet/testsupport/emu_pump.h>
 #include <fcntl.h>
 #include <signal.h>

@@ -26,8 +26,8 @@ Three libraries come out of one tree:
 `$(PREFIX)/lib` (`LIBDIR=` to change it) and three pkg-config files, so a consumer builds with:
 
 ```
-cc app.c $(pkg-config --cflags --libs libdiginet-transport)
-cc test.c $(pkg-config --cflags --libs libdiginet-emu)
+cc app.c $(pkg-config --cflags --libs diginet-transport)
+cc test.c $(pkg-config --cflags --libs diginet-emu)
 ```
 
 ## Tests
@@ -138,12 +138,12 @@ One source builds two shared libraries and a tool:
 `cap_net_raw` with `%caps`; the DEB sets it in `diginet-tools.postinst` with `setcap`.
 
 The version is the `VERSION` file; the sonames' majors are `DIGINET_ABI` and
-`DIGINET_TRANSPORT_ABI` in `include/diginet/diginet.h`. `tests/conformance-packaging.sh` (part of
+`DIGINET_TRANSPORT_ABI` in `include/diginet/frame.h`. `tests/conformance-packaging.sh` (part of
 `make test`) refuses a header, spec or `debian/` that disagrees with them.
 
 ### Releasing
 
-Set the version in `VERSION`, `include/diginet/diginet.h`, `Version:` in the spec and the top
+Set the version in `VERSION`, `include/diginet/frame.h`, `Version:` in the spec and the top
 entry of `debian/changelog`, then tag `vX.Y.Z`. The tag runs `.github/workflows/release.yml`,
 which calls the shared `build-rpm.yml` and `build-deb.yml` workflows of Open-Mixer/.github: signed
 RPMs for Fedora 45 (x86_64, aarch64) and DEBs for Debian trixie (amd64, arm64) are

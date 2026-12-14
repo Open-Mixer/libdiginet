@@ -3,7 +3,7 @@
 /* diginet-census: every control of a desk, checked one by one with an operator at the desk.
  *
  * The census wakes the desk like diginet-probe does, then walks the library's inventory
- * (diginet_census.h) in order: for an input control it tells the operator what to do and
+ * (census.h) in order: for an input control it tells the operator what to do and
  * waits for the desk to send it, and decodes what came; for an output control it writes the
  * frame that exercises it and asks whether the desk shows it, then clears it. Every verdict
  * goes to the report and every desk body to the record, in the golden format tests/test_census
@@ -19,10 +19,10 @@
  * Exit 0 when every walked control passed or was skipped, 1 when one did not, 2 usage,
  * 3 the desk is in another host's session, 4 no desk, 5 the desk did not ACK our writes.
  */
-#include <diginet/diginet_census.h>
-#include <diginet/transport/diginet_io.h>
-#include <diginet/transport/diginet_mux.h>
-#include <diginet/transport/diginet_session.h>
+#include <diginet/census.h>
+#include <diginet/transport/io.h>
+#include <diginet/transport/mux.h>
+#include <diginet/transport/session.h>
 #include <errno.h>
 #include <getopt.h>
 #include <net/if.h>

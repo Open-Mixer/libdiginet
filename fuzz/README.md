@@ -32,8 +32,8 @@ queue) are written out there too, so a change to the header is a change a check 
 Each harness holds the library to that reading: the parser to the grammar's reading of the same
 bytes, the builder to the frame the grammar makes of its fields, the cursor and the decoder to
 the grammar's steps and the controls `docs/protocol.md` makes of them, each encoder to the bytes
-`docs/protocol.md` gives for its control and to the range `diginet_codec.h` gives it, and the
-session to a model of `diginet_session.h` that the harness runs itself (below). A frame the
+`docs/protocol.md` gives for its control and to the range `codec.h` gives it, and the
+session to a model of `session.h` that the harness runs itself (below). A frame the
 session sends is read with the harness's own reader.
 
 ## The checks and their records

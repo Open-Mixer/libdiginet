@@ -6,8 +6,8 @@
  * one rtnetlink message each, and a way to give the capabilities up again. Nothing here touches
  * the machine's own interfaces.
  */
-#ifndef DIGINET_TEST_NETNS_H
-#define DIGINET_TEST_NETNS_H
+#ifndef DIGINET_TESTSUPPORT_NETNS_H
+#define DIGINET_TESTSUPPORT_NETNS_H
 
 #include <errno.h>
 #include <fcntl.h>

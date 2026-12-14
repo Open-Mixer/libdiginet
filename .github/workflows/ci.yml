@@ -50,8 +50,8 @@ jobs:
         run: |
           make install PREFIX=/usr DESTDIR="$PWD/stage"
           cat > consumer.c <<'EOF'
-          #include <diginet/diginet.h>
-          #include <diginet/transport/diginet_session.h>
+          #include <diginet/frame.h>
+          #include <diginet/transport/session.h>
           int main(void)
           {
                   struct diginet_session_config c;
@@ -60,7 +60,7 @@ jobs:
           }
           EOF
           PKG_CONFIG_SYSROOT_DIR="$PWD/stage" PKG_CONFIG_LIBDIR="$PWD/stage/usr/lib/pkgconfig" \
-            sh -c 'cc consumer.c $(pkg-config --cflags --libs libdiginet-transport) -o consumer'
+            sh -c 'cc consumer.c $(pkg-config --cflags --libs diginet-transport) -o consumer'
           ./consumer
 
   host:

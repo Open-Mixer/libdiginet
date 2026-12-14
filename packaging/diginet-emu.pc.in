@@ -2,9 +2,9 @@ prefix=@PREFIX@
 libdir=@LIBDIR@
 includedir=@INCDIR@
 
-Name: libdiginet-emu
+Name: diginet-emu
 Description: DigiNet desk emulator, installed test support for a Control|24 or ProControl host
 Version: @VERSION@
-Requires.private: libdiginet-transport, libdiginet
+Requires.private: diginet-transport, diginet
 Libs: -L${libdir} -ldiginet-emu -ldiginet-transport -ldiginet
 Cflags: -I${includedir}

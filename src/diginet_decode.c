@@ -6,7 +6,7 @@
  * running status is already expanded by the cursor; a fader's MSB and LSB are paired here. */
 #include <string.h>
 
-#include <diginet/diginet_codec.h>
+#include <diginet/codec.h>
 
 void diginet_decoder_init(struct diginet_decoder *d, const struct diginet_personality *p,
 			  const uint8_t *body, size_t len)

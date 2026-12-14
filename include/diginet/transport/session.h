@@ -38,12 +38,12 @@
  * diginet_session_tick() runs the timers, diginet_session_poll() does both over its io. No
  * allocation: the queue lives inside the struct.
  */
-#ifndef DIGINET_SESSION_H
-#define DIGINET_SESSION_H
+#ifndef DIGINET_TRANSPORT_SESSION_H
+#define DIGINET_TRANSPORT_SESSION_H
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_io.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/io.h>
 
 #ifdef __cplusplus
 extern "C" {

@@ -3,9 +3,9 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
 # The version and the sonames have one definition each, and every copy must agree with it:
-#   ARM 1  VERSION is the version: diginet.h's DIGINET_VERSION_STRING, the spec's Version and the top
+#   ARM 1  VERSION is the version: frame.h's DIGINET_VERSION_STRING, the spec's Version and the top
 #          entry of debian/changelog say the same;
-#   ARM 2  DIGINET_ABI of diginet.h is the spec's %global abi and the N of the libdiginetN package;
+#   ARM 2  DIGINET_ABI of frame.h is the spec's %global abi and the N of the libdiginetN package;
 #   ARM 3  DIGINET_TRANSPORT_ABI is the spec's %global tabi and the N of libdiginet-transportN, and
 #          debian/libdiginet-dev depends on both packages by those names;
 #   ARM 4  the two binaries that carry cap_net_raw (diginet-probe, diginet-packet-helper) are owned
@@ -24,7 +24,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 check() {
 	t=$1 bad=0
 	ver=$(cat "$t/VERSION" 2>/dev/null)
-	hdr=$t/include/diginet/diginet.h spec=$t/packaging/libdiginet.spec
+	hdr=$t/include/diginet/frame.h spec=$t/packaging/libdiginet.spec
 	hver=$(sed -n 's/^#define DIGINET_VERSION_STRING "\(.*\)"/\1/p' "$hdr")
 	abi=$(sed -n 's/^#define DIGINET_ABI  *\([0-9][0-9]*\)$/\1/p' "$hdr")
 	tabi=$(sed -n 's/^#define DIGINET_TRANSPORT_ABI  *\([0-9][0-9]*\)$/\1/p' "$hdr")
@@ -40,7 +40,7 @@ check() {
 	deb_abi=$(sed -n 's/^Package: libdiginet\([0-9][0-9]*\)$/\1/p' "$t/debian/control")
 	deb_tabi=$(sed -n 's/^Package: libdiginet-transport\([0-9][0-9]*\)$/\1/p' "$t/debian/control")
 
-	[ "$hver" = "$ver" ] || { echo "  ARM 1: diginet.h says $hver, VERSION says $ver"; bad=1; }
+	[ "$hver" = "$ver" ] || { echo "  ARM 1: frame.h says $hver, VERSION says $ver"; bad=1; }
 	[ "$spec_ver" = "$ver" ] || { echo "  ARM 1: the spec says Version $spec_ver, VERSION says $ver"; bad=1; }
 	[ "$deb_ver" = "$ver" ] || { echo "  ARM 1: debian/changelog says $deb_ver, VERSION says $ver"; bad=1; }
 	[ "$spec_abi" = "$abi" ] || { echo "  ARM 2: the spec's abi is $spec_abi, DIGINET_ABI is $abi"; bad=1; }
@@ -81,7 +81,7 @@ check() {
 plant() { # dir [sed-expression file]
 	mkdir -p "$1/include/diginet" "$1/packaging" "$1/debian"
 	cp "$ROOT/VERSION" "$1/"
-	cp "$ROOT/include/diginet/diginet.h" "$1/include/diginet/"
+	cp "$ROOT/include/diginet/frame.h" "$1/include/diginet/"
 	cp "$ROOT/packaging/libdiginet.spec" "$1/packaging/"
 	cp "$ROOT/debian/changelog" "$ROOT/debian/control" "$ROOT"/debian/*.install "$ROOT"/debian/*.postinst "$1/debian/"
 	cp "$ROOT/packaging/diginet-tools.sysusers" "$1/packaging/" 2>/dev/null || :
@@ -109,4 +109,4 @@ if check "$tmp/order" >/dev/null; then
 	exit 2
 fi
 check "$ROOT" || exit 1
-echo "conformance-packaging: VERSION $(cat "$ROOT/VERSION"), sonames $(sed -n 's/^#define DIGINET_ABI  *//p' "$ROOT/include/diginet/diginet.h")/$(sed -n 's/^#define DIGINET_TRANSPORT_ABI  *//p' "$ROOT/include/diginet/diginet.h") agree everywhere; the cap_net_raw binaries are root:diginet 0750"
+echo "conformance-packaging: VERSION $(cat "$ROOT/VERSION"), sonames $(sed -n 's/^#define DIGINET_ABI  *//p' "$ROOT/include/diginet/frame.h")/$(sed -n 's/^#define DIGINET_TRANSPORT_ABI  *//p' "$ROOT/include/diginet/frame.h") agree everywhere; the cap_net_raw binaries are root:diginet 0750"

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
 /* libFuzzer harness: THE DESK MUX (transport/src/diginet_mux.c), the table of desks of
- * include/diginet/transport/diginet_mux.h fed frames from any desk on any interface, in any
+ * include/diginet/transport/mux.h fed frames from any desk on any interface, in any
  * order, with desks attached and detached, commands submitted and time passing as the input
  * chooses. The sessions it runs are the library's (transport/src/diginet_session.c), which
  * fuzz_transport holds to their own model; this harness holds the mux to its own.
@@ -60,17 +60,17 @@
  */
 #include <errno.h>
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_mux.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/mux.h>
 
 #include "fuzz.h"
 
 #define OPS_MAX   1024
 #define WHO       10
-/* The table holds 8 desks. contract: diginet_mux.h:61 */
+/* The table holds 8 desks. contract: mux.h:61 */
 #define SLOTS     8
-/* contract: diginet_mux.h:102-106 */
+/* contract: mux.h:102-106 */
 enum { N_APPEARED = 1, N_GONE, N_SESSION };
 
 static const uint8_t NOTDD[SPEC_MAC] = { 0x00, 0x11, 0x22, 0x33, 0x44, 0x55 };
@@ -176,7 +176,7 @@ static void op_begin(void)
 }
 
 /* an e0 or e1 of the grammar to this interface's MAC or to broadcast: an attached session reads
- * it as its desk's announce (diginet_session.h:102) */
+ * it as its desk's announce (session.h:102) */
 static void m_announce_to_session(const struct spec_frame *f, int ifx)
 {
 	uint8_t mine[SPEC_MAC];
@@ -189,7 +189,7 @@ static void m_announce_to_session(const struct spec_frame *f, int ifx)
 
 /* One frame on interface ifx, as the header reads it: a frame of the grammar from a present
  * desk, on its interface, is routed to it; else an announce of a Digidesign MAC no desk holds
- * makes a desk present in the lowest free slot (diginet_mux.h:9-19, :26-27) */
+ * makes a desk present in the lowest free slot (mux.h:9-19, :26-27) */
 static void m_rx(const uint8_t *frame, size_t n, int ifx)
 {
 	struct spec_frame f;
@@ -205,7 +205,7 @@ static void m_rx(const uint8_t *frame, size_t n, int ifx)
 		OW.routed_to = i;
 		m_announce_to_session(&f, ifx);
 		/* an attached desk's session reads a data frame for this interface's MAC, or a
-		 * broadcast one, and ACKs it (diginet_session.h:15) */
+		 * broadcast one, and ACKs it (session.h:15) */
 		uint8_t mine[SPEC_MAC];
 		if (D[i].attached && f.cmd == SPEC_CMD_DATA &&
 		    (!memcmp(f.dst, SPEC_BCAST, SPEC_MAC) || (host_mac(ifx, mine) && !memcmp(f.dst, mine, SPEC_MAC)))) {
@@ -251,7 +251,7 @@ static const struct spec_desk *desk_named(const uint8_t *name)
 FUZZ_CHECK check_appear_notice(const struct diginet_mux_notice *n)
 {
 	/* An APPEARED notice comes only for the announce of a new desk while a slot is free.
-	 * contract: diginet_mux.h:9-12, :26-27
+	 * contract: mux.h:9-12, :26-27
 	 * mutant: transport/src/diginet_mux.c:155 `!diginet_mac_is_digidesign(f.src) || ` -> ``
 	 * input: set-aside
 	 * mutant: transport/src/diginet_mux.c:139 `if (i >= 0) {` -> `if (i >= 0 && 0) {`
@@ -259,7 +259,7 @@ FUZZ_CHECK check_appear_notice(const struct diginet_mux_notice *n)
 	if (!OW.appeared || GOT.appeared > 1)
 		abort();
 	/* It names the lowest free slot, the desk's MAC and the interface it came in on.
-	 * contract: diginet_mux.h:9-12, :107-109
+	 * contract: mux.h:9-12, :107-109
 	 * mutant: transport/src/diginet_mux.c:172 `d->ifindex = ifindex;` -> `d->ifindex = 1;`
 	 * input: two-desks
 	 * mutant: transport/src/diginet_mux.c:161 `!m->desks[k].present` -> `!m->desks[k].present && k > 0`
@@ -269,7 +269,7 @@ FUZZ_CHECK check_appear_notice(const struct diginet_mux_notice *n)
 	const struct spec_desk *want = desk_named(OW.name);
 	size_t nn = spec_strz_len(OW.name);
 	/* It carries the announce, and the desk its name selects.
-	 * contract: diginet_mux.h:104, :110-111; docs/protocol.md:47
+	 * contract: mux.h:104, :110-111; docs/protocol.md:47
 	 * mutant: transport/src/diginet_mux.c:43 `n.personality = diginet_personality_from_name(a->name);` -> `(void)0;`
 	 * input: two-desks */
 	if (!n->announce || memcmp(n->announce->name, OW.name, nn) || n->announce->name[nn] ||
@@ -277,13 +277,13 @@ FUZZ_CHECK check_appear_notice(const struct diginet_mux_notice *n)
 		abort();
 	size_t vn = spec_strz_len(OW.body + SPEC_ANN_VERSION);
 	/* Its version is the body bytes from 15, up to the first NUL and at most 9, terminated.
-	 * contract: diginet_mux.h:104; protocol/diginet.ksy `announce` `version` (strz, size: 9)
+	 * contract: mux.h:104; protocol/diginet.ksy `announce` `version` (strz, size: 9)
 	 * mutant: transport/src/diginet_mux.c:175 `m->stats.appeared++;` -> `m->stats.appeared++, a.version[0] = 0;`
 	 * input: two-desks */
 	if (memcmp(n->announce->version, OW.body + SPEC_ANN_VERSION, vn) || n->announce->version[vn])
 		abort();
 	/* Its unknown field is the first 15 body bytes, the same bytes.
-	 * contract: diginet.h:130-131; protocol/diginet.ksy `announce`
+	 * contract: frame.h:130-131; protocol/diginet.ksy `announce`
 	 * mutant: transport/src/diginet_mux.c:175 `m->stats.appeared++;` -> `m->stats.appeared++, a.unknown_len = 0;`
 	 * input: two-desks */
 	if (n->announce->unknown_len != SPEC_ANN_UNKNOWN || memcmp(n->announce->unknown, OW.body, SPEC_ANN_UNKNOWN))
@@ -293,7 +293,7 @@ FUZZ_CHECK check_appear_notice(const struct diginet_mux_notice *n)
 FUZZ_CHECK check_appear_settle(void)
 {
 	/* Every appearance owed came: a new desk's announce while a slot is free.
-	 * contract: diginet_mux.h:9-12, :26-27
+	 * contract: mux.h:9-12, :26-27
 	 * mutant: transport/src/diginet_mux.c:176 `notify_desk(m, d, DIGINET_MUX_N_APPEARED, &a, NULL);` -> `(void)a;`
 	 * input: two-desks
 	 * mutant: transport/src/diginet_mux.c:160 `k < DIGINET_MUX_MAX_DESKS && !d` -> `k < DIGINET_MUX_MAX_DESKS - 1 && !d`
@@ -306,7 +306,7 @@ FUZZ_CHECK check_route_notice(const struct diginet_mux_notice *n)
 {
 	/* A session's notice comes under its own desk, an attached one, and a frame behind it is
 	 * that desk's.
-	 * contract: diginet_mux.h:20-23, :105
+	 * contract: mux.h:20-23, :105
 	 * mutant: transport/src/diginet_mux.c:65 `notify_desk(d->mux, d, DIGINET_MUX_N_SESSION, NULL, sn);` -> `notify_desk(d->mux, &d->mux->desks[0], DIGINET_MUX_N_SESSION, NULL, sn);`
 	 * input: two-desks */
 	if (n->desk >= SLOTS || !D[n->desk].present || !D[n->desk].attached || !n->session ||
@@ -319,7 +319,7 @@ FUZZ_CHECK check_route_announce(const struct diginet_mux_notice *n)
 	const struct diginet_frame *f = n->session->frame;
 	/* The DIGINET_N_DESK notice of an announce the session was given carries that announce's
 	 * body (check_route_settle holds that one comes, and for no other frame).
-	 * contract: diginet_mux.h:20-23; diginet_session.h:102
+	 * contract: mux.h:20-23; session.h:102
 	 * mutant: transport/src/diginet_session.c:255 `.frame = f,` -> `.frame = NULL,`
 	 * input: auto-attach */
 	if (OW.ann && (!f || f->body_len != OW.ann_len || memcmp(f->body, OW.ann, OW.ann_len)))
@@ -330,12 +330,12 @@ FUZZ_CHECK check_route_settle(void)
 {
 	for (int i = 0; i < SLOTS; i++) {
 		/* the session reads a frame it is given: it counts it as read or as set aside, at
-		 * least once (diginet_session.h, struct diginet_session_stats) */
+		 * least once (session.h, struct diginet_session_stats) */
 		int owed = (i == OW.routed_to && D[i].attached) || (i == OW.slot && OW.attach_in_notice);
 		uint64_t got = session_rx_count(i);
 		/* A frame of a present desk on its interface reaches its attached session, and no
 		 * other session; on another interface, or from no desk, none.
-		 * contract: diginet_mux.h:12-19, :21-23, :26-27
+		 * contract: mux.h:12-19, :21-23, :26-27
 		 * mutant: transport/src/diginet_mux.c:141 `if (d->ifindex != ifindex) {` -> `if (0) {`
 		 * input: pinned
 		 * mutant: transport/src/diginet_mux.c:147 `if (d->attached)` -> `if (0)`
@@ -348,7 +348,7 @@ FUZZ_CHECK check_route_settle(void)
 	/* The session got the frame itself: a data frame routed to an attached desk makes that
 	 * desk's session send one a0 with the frame's send counter (check_send_frame holds where
 	 * it goes), and no other frame makes one.
-	 * contract: diginet_mux.h:12-19; diginet_session.h:15
+	 * contract: mux.h:12-19; session.h:15
 	 * mutant: transport/src/diginet_mux.c:148 `frame, len` -> `frame, f.h.cmd == DIGINET_CMD_DATA ? 0 : len`
 	 * input: two-desks */
 	if (GOT.acks != (OW.ack_to >= 0) ||
@@ -357,7 +357,7 @@ FUZZ_CHECK check_route_settle(void)
 	int owed = OW.ann && ((OW.routed_to >= 0 && D[OW.routed_to].attached) || (OW.appeared && OW.attach_in_notice));
 	/* An announce that reaches an attached session, the one that made its desk appear
 	 * included, makes that session give one DIGINET_N_DESK notice, and no other frame makes one.
-	 * contract: diginet_mux.h:20-23; diginet_session.h:102
+	 * contract: mux.h:20-23; session.h:102
 	 * mutant: transport/src/diginet_mux.c:179 `frame, len` -> `frame, 0`
 	 * input: auto-attach */
 	if (GOT.desks != owed)
@@ -368,7 +368,7 @@ FUZZ_CHECK check_route_settle(void)
 		/* A frame of the grammar from a present desk on its interface, to this interface's
 		 * MAC or to broadcast, reaches that desk's open session whole, whatever its command:
 		 * the session reads it, and counts it in rx_frames exactly once.
-		 * contract: diginet_mux.h:12-19, :21-23; diginet_session.h:128-129
+		 * contract: mux.h:12-19, :21-23; session.h:128-129
 		 * mutant: transport/src/diginet_mux.c:148 `frame, len` -> `frame, f.h.cmd == DIGINET_CMD_ACK ? 0 : len`
 		 * input: two-desks
 		 * mutant: transport/src/diginet_mux.c:148 `frame, len` -> `frame, f.h.cmd == DIGINET_CMD_DISCONNECT ? 0 : len`
@@ -386,7 +386,7 @@ FUZZ_CHECK check_send_frame(int ifx, const uint8_t *frame, size_t len)
 	uint8_t mine[SPEC_MAC];
 	/* A frame a session sends goes to an attached desk, out of that desk's interface, from that
 	 * interface's MAC.
-	 * contract: diginet_mux.h:20-22, :82-83
+	 * contract: mux.h:20-22, :82-83
 	 * mutant: transport/src/diginet_mux.c:51 `d->ifindex, frame, len);` -> `1, frame, len);`
 	 * input: two-desks */
 	if (i < 0 || !D[i].attached || ifx != D[i].ifx || !host_mac(ifx, mine) || memcmp(f.src, mine, SPEC_MAC))
@@ -403,7 +403,7 @@ FUZZ_CHECK check_gone_notice(const struct diginet_mux_notice *n, int ticking)
 {
 	/* A desk is gone only on a tick, only when present and silent for gone_ms or its session
 	 * ended on silence.
-	 * contract: diginet_mux.h:24-27, :106
+	 * contract: mux.h:24-27, :106
 	 * mutant: transport/src/diginet_mux.c:200 `>= ms(m->cfg.gone_ms)` -> `>= ms(m->cfg.gone_ms) / 2`
 	 * input: gone-exact
 	 * mutant: transport/src/diginet_mux.c:200 `if (d->silent || ` -> `if (d->attached || `
@@ -419,7 +419,7 @@ FUZZ_CHECK check_gone_settle(int ticked)
 	for (int i = 0; i < SLOTS; i++) {
 		/* After a tick no desk is left that is silent for gone_ms or whose session ended on
 		 * silence.
-		 * contract: diginet_mux.h:24-27
+		 * contract: mux.h:24-27
 		 * mutant: transport/src/diginet_mux.c:200 `>= ms(m->cfg.gone_ms)` -> `> ms(m->cfg.gone_ms)`
 		 * input: gone-exact
 		 * mutant: transport/src/diginet_mux.c:200 `if (d->silent || ` -> `if (`
@@ -429,7 +429,7 @@ FUZZ_CHECK check_gone_settle(int ticked)
 		if (ticked && D[i].present && (D[i].silent || g_now - D[i].last_rx >= ms(g_gone_ms)))
 			abort();
 		/* A desk gone is forgotten: its slot free and its MAC no desk's.
-		 * contract: diginet_mux.h:24-25, :106
+		 * contract: mux.h:24-25, :106
 		 * mutant: transport/src/diginet_mux.c:187 `memset(d, 0, sizeof *d);` -> `d->silent = 0;`
 		 * input: gone-exact */
 		if (!D[i].present && g_m.desks[i].present)
@@ -442,7 +442,7 @@ FUZZ_CHECK check_attach_code(int rc, int want)
 	/* attach answers DIGINET_E_ARG for a slot out of range, with no desk or attached, the io's
 	 * code when the interface has no MAC, and DIGINET_OK otherwise; detach DIGINET_E_ARG for
 	 * a desk not attached.
-	 * contract: diginet_mux.h:144-150, :152-156
+	 * contract: mux.h:144-150, :152-156
 	 * mutant: transport/src/diginet_mux.c:83 `if (!d->present || d->attached)` -> `if (!d->present)`
 	 * input: attach-refusals
 	 * mutant: transport/src/diginet_mux.c:87 `if (r < 0)` -> `if (r < -100)`
@@ -459,7 +459,7 @@ FUZZ_CHECK check_attach_other_macs(const struct diginet_session *s, int i)
 	host_mac(D[i].ifx == 1 ? 2 : 1, other);
 	/* An attached desk's session knows this host's other MACs: every MAC host_macs lists but
 	 * its own interface's.
-	 * contract: diginet_mux.h:14-19, :151-153
+	 * contract: mux.h:14-19, :151-153
 	 * mutant: transport/src/diginet_mux.c:91 `if (m->io.host_macs) {` -> `if (0) {`
 	 * input: two-desks
 	 * mutant: transport/src/diginet_mux.c:96 `if (memcmp(all[i], c.host_mac, DIGINET_MAC_LEN))` -> `if (1)`
@@ -473,7 +473,7 @@ FUZZ_CHECK check_attach_session(int i)
 	struct diginet_session *s = diginet_mux_session(&g_m, (unsigned)i);
 	uint8_t mine[SPEC_MAC];
 	/* An attached desk's session talks to that desk only, from its interface's MAC.
-	 * contract: diginet_mux.h:20-21, :144-147
+	 * contract: mux.h:20-21, :144-147
 	 * mutant: transport/src/diginet_mux.c:90 `c.desk_mac_set = 1;` -> `c.desk_mac_set = 0;`
 	 * input: two-desks
 	 * mutant: transport/src/diginet_mux.c:86 `d->ifindex, c.host_mac);` -> `1, c.host_mac);`
@@ -488,7 +488,7 @@ FUZZ_CHECK check_deadline(void)
 {
 	uint64_t d = diginet_mux_deadline(&g_m, g_now);
 	/* The deadline is now or later, and never more than a second away.
-	 * contract: diginet_mux.h:135-136
+	 * contract: mux.h:135-136
 	 * mutant: transport/src/diginet_mux.c:210 `now_us + 1000000` -> `now_us + 1000001`
 	 * input: set-aside */
 	if (d < g_now || d > g_now + 1000000)
@@ -499,7 +499,7 @@ FUZZ_CHECK check_deadline(void)
 		uint64_t gone = D[i].last_rx + ms(g_gone_ms);
 		struct diginet_session *s = diginet_mux_session(&g_m, (unsigned)i);
 		/* Nor later than a present desk's gone time, nor than an attached session's deadline.
-		 * contract: diginet_mux.h:24-27, :135-136; diginet_session.h:182-183
+		 * contract: mux.h:24-27, :135-136; session.h:182-183
 		 * mutant: transport/src/diginet_mux.c:219 `k->last_rx_us + ms(m->cfg.gone_ms)` -> `k->last_rx_us + 2 * ms(m->cfg.gone_ms)`
 		 * input: gone-exact
 		 * mutant: transport/src/diginet_mux.c:220 `if (k->attached)` -> `if (0)`
@@ -766,7 +766,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 	g_rx = NULL;
 	g_ticking = 0;
 	/* Every config made above is one the mux takes.
-	 * contract: diginet_mux.h:125-126
+	 * contract: mux.h:125-126
 	 * mutant: transport/src/diginet_mux.c:22 `!io->if_mac ||` -> `io->if_mac ||`
 	 * input: two-desks */
 	if (diginet_mux_init(&g_m, &cfg, &io, notice, NULL) != SPEC_OK)

@@ -16,8 +16,8 @@
  */
 #include "golden.h"
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
 
 static const struct diginet_personality *C24, *PRO;
 

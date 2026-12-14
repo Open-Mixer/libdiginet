@@ -5,7 +5,7 @@
  * `commands`, `message`, `sysex`). C24-Engine expands running status before parsing;
  * ReaControl24 splits on known status bytes and mis-reads it (docs/protocol.md, "The
  * command set"). */
-#include <diginet/diginet.h>
+#include <diginet/frame.h>
 
 void diginet_cursor_init(struct diginet_cursor *c, const uint8_t *body, size_t len)
 {

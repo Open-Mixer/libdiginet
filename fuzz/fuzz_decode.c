@@ -33,27 +33,27 @@
  *   - refusal: diginet_body_check() refuses a body exactly when F0 13 xx 70 is in it, whole or
  *     cut short.
  */
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
 
 #include "fuzz.h"
 
 FUZZ_CHECK check_cursor_step(const struct spec_msg *m, int r, const struct diginet_cursor *c)
 {
 	/* The cursor ends exactly where the body ends.
-	 * contract: protocol/diginet.ksy `commands` (messages, repeat: eos); diginet.h:158
+	 * contract: protocol/diginet.ksy `commands` (messages, repeat: eos); frame.h:158
 	 * mutant: src/diginet_msg.c:32 `return 0;` -> `return 2;`
 	 * input: keepalive */
 	if ((m->code == 0) != (r == 0))
 		abort();
 	/* A data byte with no running status in force is refused as such.
-	 * contract: protocol/diginet.ksy `message` `status` (0 for none); diginet.h:66, :158-159
+	 * contract: protocol/diginet.ksy `message` `status` (0 for none); frame.h:66, :158-159
 	 * mutant: src/diginet_msg.c:76 `DIGINET_E_NO_STATUS` -> `DIGINET_E_STATUS`
 	 * input: no-status */
 	if (m->code == SPEC_E_NO_STATUS && r != SPEC_E_NO_STATUS)
 		abort();
 	/* A status byte F1..FF, which no message carries, is refused as such.
-	 * contract: protocol/diginet.ksy `message` (`lead`: F0 or a channel status); diginet.h:67
+	 * contract: protocol/diginet.ksy `message` (`lead`: F0 or a channel status); frame.h:67
 	 * mutant: src/diginet_msg.c:64 `lead >= 0xf0` -> `lead > 0xf1`
 	 * input: status-f1 */
 	if (m->code == SPEC_E_STATUS && r != SPEC_E_STATUS)
@@ -61,7 +61,7 @@ FUZZ_CHECK check_cursor_step(const struct spec_msg *m, int r, const struct digin
 	/* A message cut short, by the end of the body or by a status byte where a data byte is
 	 * due, is refused as truncated.
 	 * contract: protocol/diginet.ksy `sysex` `payload` (terminator: 0xf7) and `data2`;
-	 * diginet.h:65
+	 * frame.h:65
 	 * mutant: src/diginet_msg.c:48 `i >= c->len` -> `i > c->len`
 	 * input: sysex-no-f7 */
 	if (m->code == SPEC_E_TRUNCATED && r != SPEC_E_TRUNCATED)
@@ -74,7 +74,7 @@ FUZZ_CHECK check_cursor_step(const struct spec_msg *m, int r, const struct digin
 		abort();
 	/* The cursor stands where the grammar's next step starts: after the message, after the
 	 * refused byte, at the end, or at the status byte that cut a message short.
-	 * contract: diginet.h:158-160; src/diginet_msg.c:90
+	 * contract: frame.h:158-160; src/diginet_msg.c:90
 	 * mutant: src/diginet_msg.c:91 `c->pos = data_at + i;` -> `c->pos = data_at + i + 1;`
 	 * input: status-for-data */
 	if (c->pos != m->next)
@@ -93,7 +93,7 @@ FUZZ_CHECK check_cursor_step(const struct spec_msg *m, int r, const struct digin
 FUZZ_CHECK check_cursor_message(const uint8_t *b, const struct spec_msg *m, const struct diginet_msg *msg)
 {
 	/* The message starts at the cursor's place and takes the bytes the grammar gives it.
-	 * contract: protocol/diginet.ksy `message`; diginet.h:138-147
+	 * contract: protocol/diginet.ksy `message`; frame.h:138-147
 	 * mutant: src/diginet_msg.c:99 `m->len = data_at + n - start;` -> `m->len = data_at + n - start + 1;`
 	 * input: button_mute */
 	if (msg->offset != m->at || msg->len != m->len)
@@ -107,7 +107,7 @@ FUZZ_CHECK check_cursor_message(const uint8_t *b, const struct spec_msg *m, cons
 	    msg->d2 != m->d2)
 		abort();
 	/* A system exclusive's payload is the bytes between F0 and its first F7.
-	 * contract: protocol/diginet.ksy `sysex` (terminator: 0xf7); diginet.h:143-144
+	 * contract: protocol/diginet.ksy `sysex` (terminator: 0xf7); frame.h:143-144
 	 * mutant: src/diginet_msg.c:55 `m->sysex_len = i - start - 1;` -> `m->sysex_len = i - start;`
 	 * input: scribble_write */
 	if (m->status == 0xf0 && (msg->sysex != b + m->sysex_at || msg->sysex_len != m->sysex_len))
@@ -153,7 +153,7 @@ FUZZ_CHECK check_events_step(const uint8_t *b, const struct owed *o, int rd, con
 {
 	const struct spec_msg *m = &o->m;
 	/* The decoder gives what the cursor gives: a message, a refusal with its code, or the end.
-	 * contract: diginet_codec.h:220; diginet.h:158-160
+	 * contract: codec.h:220; frame.h:158-160
 	 * mutant: src/diginet_decode.c:114 `return r;` -> `return 0;`
 	 * input: status-for-data
 	 * mutant: src/diginet_decode.c:140 `d->c = peek;` -> `d->c = d->c;`
@@ -163,7 +163,7 @@ FUZZ_CHECK check_events_step(const uint8_t *b, const struct owed *o, int rd, con
 	if (rd != 1)
 		return;
 	/* The event carries the message it came from.
-	 * contract: diginet_codec.h:209
+	 * contract: codec.h:209
 	 * mutant: src/diginet_decode.c:116 `ev->msg = m;` -> `ev->msg.offset = m.offset;`
 	 * input: button_mute
 	 * mutant: src/diginet_decode.c:116 `ev->msg = m;` -> `ev->msg = m, ev->msg.running = 0;`
@@ -197,7 +197,7 @@ FUZZ_CHECK check_events_fields(const uint8_t *b, const struct owed *o, const str
 		    (e->kind == SPEC_EV_SECTION_BUTTON ? ev->zone != e->zone : ev->strip != e->strip)))
 		abort();
 	/* A fader: its strip, the position MSB << 3 | LSB >> 4, and whether the LSB came.
-	 * contract: docs/protocol.md:75-76; diginet_codec.h:182
+	 * contract: docs/protocol.md:75-76; codec.h:182
 	 * mutant: src/diginet_decode.c:139 `(lsb.d2 >> 4) & 7` -> `(lsb.d2 >> 3) & 7`
 	 * input: running_status
 	 * mutant: src/diginet_decode.c:134 `(uint16_t)(m.d2 << 3)` -> `(uint16_t)(m.d2 << 2)`
@@ -266,7 +266,7 @@ FUZZ_CHECK check_refusal(const uint8_t *b, size_t len)
 {
 	int want = spec_system_at(b, len) >= 0 ? SPEC_E_REFUSED : SPEC_OK;
 	/* A body is refused exactly when it holds F0 13 xx 70, whole or cut short.
-	 * contract: docs/protocol.md:140-144; diginet_codec.h:176-177
+	 * contract: docs/protocol.md:140-144; codec.h:176-177
 	 * mutant: src/diginet_codec.c:59 `i + 3 < len` -> `i + 4 < len`
 	 * input: system-cut-short
 	 * mutant: src/diginet_codec.c:55 `m.sysex[0] == DIGINET_SYSEX_MAKER &&` -> ``

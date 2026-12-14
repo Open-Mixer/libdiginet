@@ -34,7 +34,7 @@
 /* contract: docs/protocol.md:30, a body padded to the Ethernet minimum, a 46-byte payload */
 #define SPEC_MIN_FRAME   (SPEC_ETH_HDR + 46)
 /* contract: Ethernet II carries at most a 1500-byte payload (FCS excluded), the largest frame
- * diginet.h:111-114 says diginet_frame_build() makes */
+ * frame.h:111-114 says diginet_frame_build() makes */
 #define SPEC_MAX_FRAME   (SPEC_ETH_HDR + 1500)
 #define SPEC_MAX_BODY    (SPEC_MAX_FRAME - SPEC_BODY_AT)
 
@@ -114,7 +114,7 @@ static const struct spec_desk SPEC_PC = { "MAINUNIT", 0x00, 8, 8, 0x09, 1 };
 
 /* ---- the library's API, as its header promises it ---------------------------------------- */
 
-/* The return codes. contract: include/diginet/diginet.h:58-72 */
+/* The return codes. contract: include/diginet/frame.h:58-72 */
 #define SPEC_OK           0
 #define SPEC_E_ARG        (-1)
 #define SPEC_E_SHORT      (-2)
@@ -128,21 +128,21 @@ static const struct spec_desk SPEC_PC = { "MAINUNIT", 0x00, 8, 8, 0x09, 1 };
 #define SPEC_E_REFUSED    (-10)
 #define SPEC_E_RANGE      (-11)
 
-/* The event kinds. contract: include/diginet/diginet_codec.h:181-195 */
+/* The event kinds. contract: include/diginet/codec.h:181-195 */
 enum {
 	SPEC_EV_FADER = 1, SPEC_EV_TOUCH, SPEC_EV_STRIP_BUTTON, SPEC_EV_SECTION_BUTTON,
 	SPEC_EV_VPOT, SPEC_EV_JOG, SPEC_EV_RING, SPEC_EV_METER, SPEC_EV_STRIP_LEDS,
 	SPEC_EV_SCRIBBLE, SPEC_EV_COUNTER, SPEC_EV_SYSTEM, SPEC_EV_OTHER,
 };
 
-/* The key of a command, kind << 16 | address. contract: include/diginet/diginet_codec.h:52-66 */
+/* The key of a command, kind << 16 | address. contract: include/diginet/codec.h:52-66 */
 enum {
 	SPEC_KEY_FADER = 1, SPEC_KEY_LED, SPEC_KEY_RING, SPEC_KEY_METER, SPEC_KEY_LEDS,
 	SPEC_KEY_COUNTER, SPEC_KEY_SCRIBBLE, SPEC_KEY_INPUT, SPEC_KEY_KEEPALIVE,
 };
 #define SPEC_KEY(kind, addr) ((uint32_t)(kind) << 16 | ((uint32_t)(addr) & 0xffff))
 
-/* The longest command an encoder makes. contract: include/diginet/diginet_codec.h:50 */
+/* The longest command an encoder makes. contract: include/diginet/codec.h:50 */
 #define SPEC_CMD_MAX     24
 
 /* ---- reading bytes ------------------------------------------------------------------------- */
@@ -183,7 +183,7 @@ static inline uint16_t spec_sum(const uint8_t *p, size_t n)
 
 /* ---- a frame ------------------------------------------------------------------------------- */
 
-/* A frame as diginet.ksy reads it. `code` is what diginet.h:107-109 says the parser answers:
+/* A frame as diginet.ksy reads it. `code` is what frame.h:107-109 says the parser answers:
  * SPEC_E_SHORT for fewer bytes than the two headers, SPEC_E_ETHERTYPE for another EtherType,
  * SPEC_E_LENGTH for a numbytes under 16 (diginet.ksy header `numbytes` valid min: 16) or past
  * the end of the buffer, else SPEC_OK with the fields below. */
@@ -224,7 +224,7 @@ static inline int spec_read_frame(const uint8_t *b, size_t len, struct spec_fram
 	return f->code = SPEC_OK;
 }
 
-/* The frame diginet_frame_build() owes for these fields (diginet.h:111-114): the two MACs,
+/* The frame diginet_frame_build() owes for these fields (frame.h:111-114): the two MACs,
  * 0x885F, numbytes 16 + body length, the body's sum or zero, the counters, retry, command
  * and count, the body, then zeros up to the 60-byte minimum. Returns its length. */
 static inline size_t spec_build_frame(uint8_t *out, const uint8_t *dst, const uint8_t *src,
@@ -261,8 +261,8 @@ static inline size_t spec_strz_len(const uint8_t *p)
 /* ---- the system family ---------------------------------------------------------------------- */
 
 /* Where F0 13 xx 70 starts in a body, whole or cut short, or -1. A host never sends this
- * family: it writes the desk's memory (docs/protocol.md:140-144), and diginet.h:113-114 and
- * diginet_codec.h:176-177 say a body holding it is refused. contract: docs/protocol.md:140 */
+ * family: it writes the desk's memory (docs/protocol.md:140-144), and frame.h:113-114 and
+ * codec.h:176-177 say a body holding it is refused. contract: docs/protocol.md:140 */
 static inline long spec_system_at(const uint8_t *b, size_t len)
 {
 	for (size_t i = 0; i + 3 < len; i++)
@@ -282,8 +282,8 @@ static inline long spec_system_at(const uint8_t *b, size_t len)
  *     0x80;
  *   - a data byte with no running status is refused and stepped over, and so is a status
  *     byte F1..FF, which no message of the grammar carries and which clears running status
- *     (diginet.h:158-160);
- *   - a message whose data bytes run past the body is cut short at its end (diginet.h:158-160),
+ *     (frame.h:158-160);
+ *   - a message whose data bytes run past the body is cut short at its end (frame.h:158-160),
  *     whatever the bytes left are: one byte, too few for any message;
  *   - else a status byte where a data byte is due starts the next message (MIDI), so the
  *     message before it is cut short there and running status is cleared
@@ -439,7 +439,7 @@ static inline void spec_event_of(const uint8_t *b, const struct spec_msg *m, str
 	switch (s[2]) {
 	case SPEC_FN_RING:
 		/* (tt | 40 if LED 1) b1 b2: docs/protocol.md:94, b1 bits 6..0 LEDs 2..8, b2 bits
-		 * 6..0 LEDs 9..15; LED L is bit L - 1 of the mask (diginet_codec.h:107) */
+		 * 6..0 LEDs 9..15; LED L is bit L - 1 of the mask (codec.h:107) */
 		if (pn != 3)
 			return;
 		e->kind = SPEC_EV_RING;

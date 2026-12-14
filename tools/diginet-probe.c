@@ -13,11 +13,11 @@
 #include <unistd.h>
 #include <net/if.h>
 
-#include <diginet/diginet.h>
-#include <diginet/diginet_codec.h>
-#include <diginet/transport/diginet_io.h>
-#include <diginet/transport/diginet_mux.h>
-#include <diginet/transport/diginet_session.h>
+#include <diginet/frame.h>
+#include <diginet/codec.h>
+#include <diginet/transport/io.h>
+#include <diginet/transport/mux.h>
+#include <diginet/transport/session.h>
 
 enum { EXIT_OK = 0, EXIT_USAGE = 2, EXIT_FOREIGN = 3, EXIT_NO_DESK = 4, EXIT_NO_ACK = 5 };
 

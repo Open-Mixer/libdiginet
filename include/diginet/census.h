@@ -9,7 +9,7 @@
 #ifndef DIGINET_CENSUS_H
 #define DIGINET_CENSUS_H
 
-#include <diginet/diginet_codec.h>
+#include <diginet/codec.h>
 
 #ifdef __cplusplus
 extern "C" {
