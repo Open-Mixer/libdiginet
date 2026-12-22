@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+# The SECOND Forgejo workflow of every Open-Mixer-dev repository, byte for byte, beside ci.yml: the FULL tier, once per
+# merge train and nightly, never per pull request. It runs on a push to a `train/*` branch (the train ref the operations
+# repository's train-ref.sh pushes at the base's head after merges) and on the nightly schedule, under its own status
+# `forgejo-train / full`, which no protection requires. A red run is read by the operations repository's train-red-post.sh,
+# which posts ONE blocker on the bus; nothing here retries it. A pull request or a lane branch matches neither trigger, and
+# forgejo-train.sh refuses to run the full tier on any other ref or event.
+name: forgejo-train
+on:
+  push:
+    branches: ['train/**']
+  schedule:
+    - cron: '23 1 * * *'
+jobs:
+  full:
+    runs-on: omx-host
+    timeout-minutes: 360
+    steps:
+      - name: full tier of this commit
+        env:
+          OPS_REPO: ${{ vars.OMX_OPS_REPO }}
+          OPS_REF: ${{ vars.OMX_OPS_REF || 'main' }}
+          OMX_REPO_META: ${{ vars.OMX_REPO_META }}
+          OPS_READ: ${{ secrets.OMX_OPS_READ }}  # a READ token of the private operations repository: another repository's job token cannot read it
+        run: |
+          # the same clone as ci.yml's: the job's own token reads every git.0cs.lan repository, the pushed branch by name at the commit
+          git config --global url."https://x:${{ github.token }}@git.0cs.lan/".insteadOf "https://git.0cs.lan/"
+          git clone -q "https://git.0cs.lan/${{ github.repository }}.git" "$GITHUB_WORKSPACE" && git -C "$GITHUB_WORKSPACE" checkout -q -B "${{ github.ref_name }}" "${{ github.sha }}" || exit 2
+          [ -n "$OPS_REPO" ] || { echo "forgejo-train: the organisation variable OMX_OPS_REPO is not set" >&2; exit 2; }
+          git clone -q --depth 1 -b "$OPS_REF" "https://x:${OPS_READ:-${{ github.token }}}@git.0cs.lan/$OPS_REPO.git" "$RUNNER_TEMP/ops"
+          bash "$RUNNER_TEMP/ops/ops/tools/forgejo-train.sh" "${{ github.repository }}"
