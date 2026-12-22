@@ -4,7 +4,7 @@ A C library for the Ethernet protocol of the Digidesign **Control|24** and **Pro
 
 The surfaces talk raw Ethernet (EtherType `0x885F`), not MIDI or IP. libdiginet holds the protocol: frame and session grammar, encoders and decoders for every control, and one personality per desk. A small transport layer holds the wire: the packet socket, discovery, the online handshake, acknowledgements, keepalive, retransmit and pacing. A host links the library, or runs a thin daemon that holds the one capability raw sockets need (`cap_net_raw`) and hands the desk's commands to an unprivileged application. The desk and the host must share one layer-2 segment, on a wire.
 
-Early, and not yet tried on a desk.
+Tried on a Control|24 with firmware 1.08; [docs/protocol.md](docs/protocol.md) marks what was measured on it. Not tried on a ProControl.
 
 ## Install
 
