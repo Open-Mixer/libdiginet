@@ -6,6 +6,7 @@ Nothing else: no library outside libc.
 ```
 make                          # libdiginet.a, libdiginet-transport.a, tools/diginet-probe and tools/diginet-census
 make test                     # the unit suite, the same command CI runs
+make contract-ratchet         # every function your change touches states its PRE and POST and checks them
 make install PREFIX=/usr/local [DESTDIR=...]
 make clean
 ```
@@ -102,6 +103,12 @@ make ksy-check
 
 This needs `kaitai-struct-compiler` (0.11, from https://github.com/kaitai-io/kaitai_struct_compiler/releases)
 and the Python runtime (`pip install kaitaistruct==0.11`). CI runs it in a Debian container.
+
+`make contract-ratchet` runs omx-contract's `omx-contract-ratchet` (installed with omx-contract) over the whole tree: every
+function your change touches, internal ones too, needs a doc comment with `PRE:` and `POST:` lines, both checked (C:
+`OMXC_PRE` and `OMXC_POST` from `<omx-contract/check.h>`; Python: `assert` or `raise`), and a C struct that keeps state
+between calls needs its `@invariant`, checked with `OMXC_INVARIANT`. Only what you touch, against the merge base with devel;
+CI runs it on every pull request.
 
 ## Fuzzing
 

@@ -1,3 +1,10 @@
+libdiginet (0.2.1) unstable; urgency=medium
+
+  * A contract ratchet gate: every function a change touches states its PRE
+    and POST and checks both.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 22 Dec 2026 22:40:49 +0100
+
 libdiginet (0.2.0) unstable; urgency=medium
 
   * The naming standard: the headers say what they hold, <diginet/frame.h>,

@@ -3,7 +3,7 @@
 # libdiginet-transport, the wire under it, from one source and one version; diginet-tools
 # carries diginet-probe, diginet-census and diginet-packet-helper.
 Name:           libdiginet
-Version:        0.2.0
+Version:        0.2.1
 # The sonames' majors. rpm derives this package's provides and every consumer's requires from
 # them. They copy DIGINET_ABI and DIGINET_TRANSPORT_ABI of include/diginet/frame.h, and
 # tests/conformance-packaging.sh (in make test) refuses a copy that disagrees.
@@ -124,6 +124,10 @@ make CFLAGS="%{optflags}" test
 %{_mandir}/man1/diginet-packet-helper.1*
 
 %changelog
+* Tue Dec 22 2026 Pau Aliagas <linuxnow@gmail.com> - 0.2.1-1
+- A contract ratchet gate: every function a change touches states its PRE
+  and POST and checks both.
+
 * Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.2.0-1
 - The naming standard: the headers say what they hold, <diginet/frame.h>,
   <diginet/census.h>, <diginet/codec.h>, <diginet/transport/io.h>,
