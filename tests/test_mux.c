@@ -448,6 +448,43 @@ static void test_attach(void)
 	CHK(b >= 0 && M.desks[b].ifindex == 9 && diginet_mux_attach(&M, (unsigned)b, NULL) == -ENODEV && !sess(b));
 }
 
+/* What the mux is given: the arguments it needs, a slot it has, and, on a host of more
+ * interfaces than a session keeps, as many of the others as it keeps. */
+static int io_many_macs(void *ctx, uint8_t (*macs)[6], unsigned cap)
+{
+	(void)ctx;
+	unsigned n = 0;
+	for (; n < DIGINET_SESSION_MAX_HOST_MACS + 1 && n < cap; n++) {
+		memcpy(macs[n], HOST[0], 6);
+		macs[n][3] = (uint8_t)(macs[n][3] + n);
+	}
+	return (int)n;
+}
+
+static void test_arguments(void)
+{
+	struct diginet_mux_io io = { .send = io_send, .if_mac = io_if_mac, .now_us = io_now }, no;
+	CHK(diginet_mux_init(NULL, NULL, &io, on_notice, NULL) == DIGINET_E_ARG);
+	CHK(diginet_mux_init(&M, NULL, NULL, on_notice, NULL) == DIGINET_E_ARG);
+	CHK(diginet_mux_init(&M, NULL, &io, NULL, NULL) == DIGINET_E_ARG);
+	no = io;
+	no.send = NULL;
+	CHK(diginet_mux_init(&M, NULL, &no, on_notice, NULL) == DIGINET_E_ARG);
+	no = io;
+	no.if_mac = NULL;
+	CHK(diginet_mux_init(&M, NULL, &no, on_notice, NULL) == DIGINET_E_ARG);
+
+	start("CNTRL|24", "CNTRL|24");
+	M.io.host_macs = io_many_macs;
+	run(1 * S, 1 * MS);
+	int a = diginet_mux_find(&M, DESK[0]);
+	CHK(a >= 0 && sess(a) && sess(a)->cfg.n_other_host_macs == DIGINET_SESSION_MAX_HOST_MACS);
+
+	memset(&M.stats, 0xff, sizeof M.stats);   /* what lies behind the last slot is no desk */
+	CHK(diginet_mux_session(&M, DIGINET_MUX_MAX_DESKS) == NULL);
+	CHK(diginet_mux_session(NULL, 0) == NULL);
+}
+
 /* ---- 8 ------------------------------------------------------------------------------- */
 
 static void test_deadline(void)
@@ -541,6 +578,7 @@ int main(void)
 	test_deaf();
 	test_retake();
 	test_attach();
+	test_arguments();
 	test_deadline();
 	test_moved();
 	if (fails) {

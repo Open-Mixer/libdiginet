@@ -199,7 +199,8 @@ int diginet_session_submit(struct diginet_session *s, const struct diginet_cmd *
  * DIGINET_E_ARG when no desk has announced yet. */
 int diginet_session_wake(struct diginet_session *s, uint64_t now_us);
 
-/* Send e3 (when a desk is known and the session is not another host's) and go CLOSED. */
+/* Send e3 (when a desk is known and the session is not another host's) and go CLOSED. Returns 0,
+ * or the negative errno of the io when that e3 could not be sent: CLOSED all the same. */
 int diginet_session_close(struct diginet_session *s, uint64_t now_us);
 
 const char *diginet_state_name(enum diginet_session_state st);

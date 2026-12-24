@@ -1,0 +1,16 @@
+Breaks the check of fuzz/fuzz_mux.c:539 (a poll waits max_wait_ms whole, past the timers that are due sooner).
+Caught by the seed input "poll-waits" of fuzz_mux.
+
+diff --git a/transport/src/diginet_mux.c b/transport/src/diginet_mux.c
+index d902a12..ac522de 100644
+--- a/transport/src/diginet_mux.c
++++ b/transport/src/diginet_mux.c
+@@ -232,7 +232,7 @@ int diginet_mux_poll(struct diginet_mux *m, int max_wait_ms)
+ 	uint64_t due = diginet_mux_deadline(m, now);
+ 	uint64_t wait_us = due > now ? due - now : 0;
+ 	int wait = (int)((wait_us + 999) / 1000);
+-	if (max_wait_ms >= 0 && wait > max_wait_ms)
++	if (max_wait_ms >= 0)
+ 		wait = max_wait_ms;
+ 	int ifindex = 0;
+ 	int r = m->io.recv(m->io.ctx, buf, sizeof buf, &ifindex, wait);

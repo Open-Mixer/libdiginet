@@ -26,16 +26,23 @@ uint64_t diginet_clock_us(void)
 	return (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
 }
 
+/** One whole frame out of the descriptor.
+ * PRE: ctx is the store diginet_io_fd() filled; frame holds len bytes.
+ * POST: 0 when all of it went, else a negative errno. A peer that has gone is -EPIPE, never a SIGPIPE
+ * (POSIX lets send() raise it on a SOCK_SEQPACKET socket). */
 static int fd_send(void *ctx, const uint8_t *frame, size_t len)
 {
 	struct diginet_fd_io *st = ctx;
+	assert(st && frame);
 	for (;;) {
-		ssize_t n = send(st->fd, frame, len, 0);
+		ssize_t n = send(st->fd, frame, len, MSG_NOSIGNAL);
 		if (n == (ssize_t)len)
 			return 0;
 		if (n < 0 && errno == EINTR)
 			continue;
-		return n < 0 ? -errno : -EIO;
+		int r = n < 0 ? -errno : -EIO;
+		assert(r < 0);
+		return r;
 	}
 }
 

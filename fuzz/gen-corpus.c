@@ -172,9 +172,12 @@ static void frame_seeds(void)
 	put(f, g->len);
 	emit("frame", "system-body");
 
-	/* a body longer than any Ethernet frame carries */
+	/* the longest body an Ethernet frame carries, and one byte more */
 	memset(f, 0, sizeof f);
 	memcpy(f, golden("keepalive")->bytes, DIGINET_BODY_OFFSET);
+	set16(f + DIGINET_ETH_HDR_LEN, DIGINET_HDR_LEN + DIGINET_MAX_BODY_LEN);
+	put(f, DIGINET_BODY_OFFSET + DIGINET_MAX_BODY_LEN);
+	emit("frame", "body-max");
 	set16(f + DIGINET_ETH_HDR_LEN, DIGINET_HDR_LEN + DIGINET_MAX_BODY_LEN + 1);
 	put(f, DIGINET_BODY_OFFSET + DIGINET_MAX_BODY_LEN + 1);
 	emit("frame", "body-past-max");
@@ -253,6 +256,9 @@ static void decode_seeds(void)
 	BODY("sysex-other-maker", 0xf0, 0x12, 0x01, 0x10, 0xf7);
 	BODY("sysex-other-fn", 0xf0, 0x13, 0x01, 0x55, 0x00, 0xf7);
 	BODY("meter-not-thermometer", 0xf0, 0x13, 0x01, 0x10, 0x00, 0x00, 0x05, 0xf7);
+	/* a scribble strip of one character, and one of none, which is no text */
+	BODY("scribble-one-none", 0xf0, 0x13, 0x01, 0x40, 0x00, 0x00, 0x41, 0xf7,
+	     0xf0, 0x13, 0x01, 0x40, 0x00, 0x00, 0xf7);
 	BODY("sysex-wrong-sizes", 0xf0, 0x13, 0x01, 0x00, 0x01, 0xf7, 0xf0, 0x13, 0x01, 0x10, 0x00, 0xf7,
 	     0xf0, 0x13, 0x01, 0x20, 0xf7, 0xf0, 0x13, 0x01, 0x40, 0x00, 0xf7, 0xf0, 0x13, 0x01, 0x30,
 	     0x19, 0xf7, 0xf0, 0x13, 0x01, 0x40, 0x00, 0x00, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47,
@@ -448,7 +454,10 @@ static void codec_seeds(void)
 
 /* ---- fuzz_transport: a session ---- */
 
-enum { F_AUTO = 1, F_ZERO = 2, F_DESKSET = 4, F_RAW = 8, F_OTHER_IF = 128 };
+enum { F_AUTO = 1, F_ZERO = 2, F_DESKSET = 4, F_RAW = 8, F_RETRIES_256 = 64, F_OTHER_IF = 128 };
+/* a poll's flags: the frame handed over twice (the mux: the first recv fails), a recv that fails
+ * (the mux: the second), and how long the poll may wait */
+enum { P_TWICE = 1, P_FAIL = 2, P_FOR_EVER = 1 << 2, P_1_MS = 2 << 2, P_1_S = 3 << 2 };
 
 /* the config, in the harness's units: each argument is the value the session gets */
 static void config(unsigned flags, unsigned retries, unsigned ack_ms, unsigned ka_ms, unsigned backoff_ms,
@@ -642,6 +651,22 @@ static void transport_seeds(void)
 	t_time(MSEC, 10);
 	emit("transport", "retransmit-data");
 
+	/* past 255 retransmissions the retry field's high byte counts */
+	config(F_AUTO | F_RETRIES_256, 1, 1, 10000, 0, 25000, 3000, 0, 48, 314);
+	online();
+	t_tagged(DIGINET_KEY_FADER, 1, 0, 5, "\x10\x20");
+	for (int i = 0; i < 260; i++)
+		t_time(MSEC, 1);
+	emit("transport", "retransmit-257");
+
+	/* the ACK of a desk data frame that could not be sent is no ACK sent */
+	config_default(F_AUTO);
+	online();
+	put8(T_FAIL);
+	t_frame(C_DATA | FROM_DESK | TO_HOST, 0x105, 0x22, 0, MUTE, sizeof MUTE);
+	t_frame(C_DATA | FROM_DESK | TO_HOST, 0x105, 0x22, 1, MUTE, sizeof MUTE);
+	emit("transport", "data-ack-send-fails");
+
 	/* keepalives on their own clock, a desk retry holding them back, then silence */
 	config(F_AUTO, 1, 1, 10, 30, 1000, 3000, 0, 48, 314);
 	online();
@@ -769,6 +794,21 @@ static void transport_seeds(void)
 	t_frame(C_DATA | FROM_DESK | TO_HOST, 0x105, 0, 0, MUTE, sizeof MUTE);
 	emit("transport", "data-repeat");
 
+	/* a desk that answers the e2 with an e3: waking no more, and the next e0 wakes it again */
+	config_default(F_AUTO);
+	t_announce(0, 13, 1);
+	t_frame(C_E3 | FROM_DESK | TO_HOST, 1, 0, 0, NULL, 0);
+	t_announce(0, 13, 1);
+	emit("transport", "e3-while-waking");
+
+	/* an e3 that could not be sent: closed all the same, and close says why */
+	config_default(F_AUTO);
+	online();
+	put8(T_FAIL);
+	put8(T_CLOSE);
+	put8(T_CLOSE);
+	emit("transport", "close-send-fails");
+
 	/* a manual wake, in the zero-sum mode, through poll */
 	config_default(F_ZERO);
 	put8(T_WAKE);
@@ -786,6 +826,27 @@ static void transport_seeds(void)
 	put8(T_POLL); put8(2); put_rec(f, (size_t)n);   /* recv fails */
 	put8(T_POLL); put8(0); put_rec(NULL, 0);
 	emit("transport", "wake-poll");
+
+	/* idle, a wait of up to a second; online, a keepalive due 500 ms after the desk took the
+	 * session and 400.5 ms gone: 100 ms left to wait for ever or up to a second, 1 ms when asked
+	 * for no more, then nothing: a millisecond begun is waited whole */
+	config(F_AUTO, 5, 100, 500, 0, 25000, 3000, 0, 48, 314);
+	put8(T_POLL); put8(P_1_S); put_rec(NULL, 0);
+	online();
+	t_time(US, 60500);
+	t_time(MSEC, 340);
+	put8(T_POLL); put8(P_FOR_EVER); put_rec(MUTE, 1);
+	put8(T_POLL); put8(P_1_S | P_TWICE); put_rec(MUTE, sizeof MUTE);
+	put8(T_POLL); put8(P_1_MS); put_rec(NULL, 0);
+	put8(T_POLL); put8(P_1_S | P_FAIL); put_rec(NULL, 0);
+	t_time(MSEC, 99);
+	put8(T_POLL); put8(P_1_S); put_rec(NULL, 0);
+	emit("transport", "poll-waits");
+
+	/* a frame of one byte does not end the drain */
+	config_default(F_AUTO);
+	put8(T_POLL); put8(P_TWICE); put_rec(MUTE, 1);
+	emit("transport", "poll-one-byte-twice");
 
 	/* online, one command queued, then a poll whose recv hands over the desk's a0 for counter
 	 * 1 twice: the tick after the first copy sends the command at counter 1, and the second
@@ -1081,6 +1142,14 @@ static void m_op(unsigned op, unsigned slot)
 	put8(slot);
 }
 
+static void m_poll(unsigned pf, unsigned ifx, const uint8_t *b, size_t n)
+{
+	put8(M_POLL);
+	put8(pf);
+	put8(ifx - 1);
+	put_rec(b, n);
+}
+
 static void mux_seeds(void)
 {
 	static const uint8_t junk[10] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
@@ -1118,6 +1187,13 @@ static void mux_seeds(void)
 	m_ann(0, 2, K_C24);
 	m_frame(0, 2, MS_DATA, 0x40, MUTE, sizeof MUTE);
 	emit("mux", "pinned");
+
+	/* and heard on an interface of a lower number than its own */
+	mux_config(1, 30000, 25000, 3000);
+	m_ann(0, 2, K_C24);
+	m_ann(0, 1, K_C24);
+	m_frame(0, 1, MS_DATA, 0x40, MUTE, sizeof MUTE);
+	emit("mux", "pinned-lower");
 
 	/* attached in its APPEARED notice: the announce is its session's first frame */
 	mux_config(1, 30000, 25000, 3000);
@@ -1191,6 +1267,24 @@ static void mux_seeds(void)
 	put8(0);
 	put_rec(NULL, 0);
 	emit("mux", "poll");
+
+	/* a desk to be gone after 500 ms, 100.5 ms from now: a poll of up to 1 ms, one of up to a
+	 * second with a frame of no grammar, then one that may wait for ever: nothing comes, and
+	 * the desk is gone when it returns */
+	mux_config(0, 500, 25000, 3000);
+	m_ann(0, 1, K_C24);
+	m_time(US, 60500);
+	m_time(MSEC, 339);
+	m_poll(P_1_MS, 1, NULL, 0);
+	m_poll(P_1_S, 1, junk, sizeof junk);
+	m_poll(P_FOR_EVER, 1, NULL, 0);
+	emit("mux", "poll-waits");
+
+	/* a frame, then a recv that fails; nothing, then a recv that fails */
+	mux_config(1, 30000, 25000, 3000);
+	m_poll(P_FAIL, 1, f, (size_t)n);
+	m_poll(P_FAIL, 1, NULL, 0);
+	emit("mux", "poll-drain-fails");
 }
 
 int main(int argc, char **argv)

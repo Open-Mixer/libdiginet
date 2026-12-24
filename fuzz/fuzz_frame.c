@@ -148,7 +148,9 @@ FUZZ_CHECK check_round_trip(const struct spec_frame *w)
 	/* Every other body is built, into a frame of 30 bytes and the body, at least 60.
 	 * contract: docs/protocol.md:30; frame.h:111-114
 	 * mutant: src/diginet_frame.c:106 `DIGINET_BODY_OFFSET + body_len;` -> `DIGINET_BODY_OFFSET + body_len + 1;`
-	 * input: announce_cntrl24 */
+	 * input: announce_cntrl24
+	 * mutant: src/diginet_frame.c:102 `body_len > DIGINET_MAX_BODY_LEN` -> `body_len >= DIGINET_MAX_BODY_LEN`
+	 * input: body-max */
 	if (fits && !sys && n != (int)n_want)
 		abort();
 	spec_build_frame(want, w->dst, w->src, w->send, w->ack, w->retry, w->cmd, w->ncmds,

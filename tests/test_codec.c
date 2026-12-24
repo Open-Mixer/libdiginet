@@ -396,6 +396,31 @@ static void test_refusals(void)
 	CHK(diginet_sysex_encode(0x01, 0x40, name, SIZE_MAX, &c) == DIGINET_E_SPACE);
 	CHK(c.len == sizeof name + 5);  /* untouched since the last success */
 
+	/* no encoder writes a command nobody gave it a place for */
+	const uint8_t seg[DIGINET_COUNTER_DIGITS] = { 0 };
+	CHK(diginet_fader_encode(C24, 0, 0, NULL) == DIGINET_E_ARG);
+	CHK(diginet_button_encode(DIGINET_BTN_MUTE, 0, 1, NULL) == DIGINET_E_ARG);
+	CHK(diginet_touch_encode(C24, 0, 1, NULL) == DIGINET_E_ARG);
+	CHK(diginet_vpot_encode(C24, 0, 1, NULL) == DIGINET_E_ARG);
+	CHK(diginet_jog_encode(1, NULL) == DIGINET_E_ARG);
+	CHK(diginet_ring_encode(C24, 0, 1, NULL) == DIGINET_E_ARG);
+	CHK(diginet_meter_encode(C24, 0, 0, 1, NULL) == DIGINET_E_ARG);
+	CHK(diginet_strip_leds_encode(C24, 0, DIGINET_AUTO_READ, NULL) == DIGINET_E_ARG);
+	CHK(diginet_counter_leds_encode(C24, 1, NULL) == DIGINET_E_ARG);
+	CHK(diginet_scribble_encode(C24, 0, (const uint8_t *)"abcd", NULL) == DIGINET_E_ARG);
+	CHK(diginet_counter_encode(C24, seg, 0, NULL) == DIGINET_E_ARG);
+	CHK(diginet_sysex_encode(0x01, 0x40, name, 1, NULL) == DIGINET_E_ARG);
+	/* nor for a desk nobody named */
+	CHK(diginet_fader_encode(NULL, 0, 0, &c) == DIGINET_E_ARG);
+	CHK(diginet_touch_encode(NULL, 0, 1, &c) == DIGINET_E_ARG);
+	CHK(diginet_vpot_encode(NULL, 0, 1, &c) == DIGINET_E_ARG);
+	CHK(diginet_ring_encode(NULL, 0, 1, &c) == DIGINET_E_ARG);
+	CHK(diginet_meter_encode(NULL, 0, 0, 1, &c) == DIGINET_E_ARG);
+	CHK(diginet_strip_leds_encode(NULL, 0, DIGINET_AUTO_READ, &c) == DIGINET_E_ARG);
+	CHK(diginet_counter_leds_encode(NULL, 1, &c) == DIGINET_E_ARG);
+	CHK(diginet_scribble_encode(NULL, 0, (const uint8_t *)"abcd", &c) == DIGINET_E_ARG);
+	CHK(diginet_counter_encode(NULL, seg, 0, &c) == DIGINET_E_ARG);
+
 	/* The body check and the frame builder refuse it however it got into the body. */
 	const uint8_t body[] = { 0x90, 0x08, 0x40, 0xf0, 0x13, 0x01, 0x70, 0x00, 0x6e,
 				 'C', 'N', 'T', 'R', 'L', '|', '2', '4', 0xf7 };

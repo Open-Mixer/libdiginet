@@ -33,7 +33,9 @@
  *     6 slot              a fader command to the session of slot % 8, when there is one
  *     7 pf ifx u16-len bytes
  *                         diginet_mux_poll(), its recv handing over this frame on `ifx`; pf
- *                         bit 0: recv fails instead
+ *                         bit 0: recv fails instead; bit 1: the recv after it fails; bits 2-3:
+ *                         its max_wait_ms, 0, -1, 1 or 1000. A recv with no frame to hand over
+ *                         waits its time out
  *
  * THE MODEL. The harness keeps the table on its own: which desk is in which slot, on which
  * interface, attached or not, when its last frame came, whether its session ended on silence
@@ -57,6 +59,9 @@
  *     session talks to its desk from its interface's MAC.
  *   - deadline: never before now, never more than a second away, never after a present desk's
  *     gone time nor an attached session's own deadline.
+ *   - poll: diginet_mux_poll() waits once, up to max_wait_ms and no longer than the deadline,
+ *     ticks whether a frame came or not, takes what else is waiting, and returns the negative
+ *     errno of a recv that failed, and 0 when none did.
  */
 #include <errno.h>
 
@@ -338,6 +343,8 @@ FUZZ_CHECK check_route_settle(void)
 		 * contract: mux.h:12-19, :21-23, :26-27
 		 * mutant: transport/src/diginet_mux.c:141 `if (d->ifindex != ifindex) {` -> `if (0) {`
 		 * input: pinned
+		 * mutant: transport/src/diginet_mux.c:141 `!= ifindex` -> `< ifindex`
+		 * input: pinned-lower
 		 * mutant: transport/src/diginet_mux.c:147 `if (d->attached)` -> `if (0)`
 		 * input: two-desks
 		 * mutant: transport/src/diginet_mux.c:178 `if (d->present && d->attached)` -> `if (0)`
@@ -422,6 +429,8 @@ FUZZ_CHECK check_gone_settle(int ticked)
 		 * contract: mux.h:24-27
 		 * mutant: transport/src/diginet_mux.c:200 `>= ms(m->cfg.gone_ms)` -> `> ms(m->cfg.gone_ms)`
 		 * input: gone-exact
+		 * mutant: transport/src/diginet_mux.c:239 `if (r < 0)` -> `if (r <= 0)`
+		 * input: poll-waits
 		 * mutant: transport/src/diginet_mux.c:200 `if (d->silent || ` -> `if (`
 		 * input: gone-silence
 		 * mutant: transport/src/diginet_mux.c:64 `d->silent = 1;` -> `(void)0;`
@@ -509,6 +518,48 @@ FUZZ_CHECK check_deadline(void)
 	}
 }
 
+/* what a poll's recv hands over: a frame on an interface, or a failure of its first recv or of
+ * the next; how long the poll may wait, how long the deadline lets it, and its recvs so far */
+static const uint8_t *g_rx;
+static size_t g_rx_len;
+static int g_rx_ifx, g_rx_fail, g_max_wait, g_due_ms, g_rx_calls;
+
+FUZZ_CHECK check_poll_wait(int timeout_ms)
+{
+	/* A poll waits up to max_wait_ms, for ever when it is negative, and never past the
+	 * deadline.
+	 * contract: mux.h:147-148
+	 * mutant: transport/src/diginet_mux.c:235 `max_wait_ms >= 0 && ` -> ``
+	 * input: poll-waits
+	 * mutant: transport/src/diginet_mux.c:235 `wait > max_wait_ms` -> `wait < max_wait_ms`
+	 * input: poll-waits
+	 * mutant: transport/src/diginet_mux.c:234 `(wait_us + 999) / 1000` -> `wait_us / 1000`
+	 * input: poll-waits */
+	if (timeout_ms != (g_max_wait >= 0 && g_due_ms > g_max_wait ? g_max_wait : g_due_ms))
+		abort();
+}
+
+FUZZ_CHECK check_poll_drain(int timeout_ms)
+{
+	/* What else is waiting is taken without waiting.
+	 * contract: mux.h:147-148
+	 * mutant: transport/src/diginet_mux.c:246 `&ifindex, 0))` -> `&ifindex, wait))`
+	 * input: poll-waits */
+	if (timeout_ms != 0)
+		abort();
+}
+
+FUZZ_CHECK check_poll_result(int rc, int fails)
+{
+	/* A poll answers the negative errno of the recv that failed, the first or one of the drain,
+	 * and 0 when none did.
+	 * contract: mux.h:147-148
+	 * mutant: transport/src/diginet_mux.c:248 `r < 0 ? r : 0` -> `0`
+	 * input: poll-drain-fails */
+	if (rc != (fails ? -EIO : 0))
+		abort();
+}
+
 /* ---------------------------------------------------------------- the io and the notices */
 
 static int g_ticking;
@@ -520,20 +571,20 @@ static int io_send(void *ctx, int ifindex, const uint8_t *frame, size_t len)
 	return 0;
 }
 
-static const uint8_t *g_rx;
-static size_t g_rx_len;
-static int g_rx_ifx, g_rx_fail;
-
 static int io_recv(void *ctx, uint8_t *buf, size_t cap, int *ifindex, int timeout_ms)
 {
 	(void)ctx;
-	(void)timeout_ms;
-	if (g_rx_fail) {
-		g_rx_fail = 0;
+	g_rx_calls++;
+	if (g_rx_calls == 1)
+		check_poll_wait(timeout_ms);
+	else
+		check_poll_drain(timeout_ms);
+	if (g_rx_fail == g_rx_calls)
 		return -EIO;
-	}
-	if (!g_rx)
+	if (!g_rx) {
+		g_now += (uint64_t)timeout_ms * 1000;
 		return 0;
+	}
 	size_t n = g_rx_len < cap ? g_rx_len : cap;
 	memcpy(buf, g_rx, n);
 	*ifindex = g_rx_ifx;
@@ -723,6 +774,7 @@ static void op_submit(struct fuzz_in *in)
 
 static void op_poll(struct fuzz_in *in)
 {
+	static const int MAX_WAIT[4] = { 0, -1, 1, 1000 };
 	const uint8_t *p;
 	unsigned pf = fuzz_u8(in);
 	int ifx = 1 + fuzz_u8(in) % 3;
@@ -736,9 +788,12 @@ static void op_poll(struct fuzz_in *in)
 	g_rx = got ? frame : NULL;
 	g_rx_len = got;
 	g_rx_ifx = ifx;
-	g_rx_fail = fails;
+	g_rx_fail = fails ? 1 : pf & 2;
+	g_rx_calls = 0;
+	g_max_wait = MAX_WAIT[pf >> 2 & 3];
+	g_due_ms = (int)((diginet_mux_deadline(&g_m, g_now) - g_now + 999) / 1000);
 	g_ticking = !fails;
-	diginet_mux_poll(&g_m, 0);
+	check_poll_result(diginet_mux_poll(&g_m, g_max_wait), g_rx_fail);
 	g_ticking = 0;
 	g_rx = NULL;
 	g_rx_fail = 0;

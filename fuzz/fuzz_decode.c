@@ -179,7 +179,11 @@ FUZZ_CHECK check_events_step(const uint8_t *b, const struct owed *o, int rd, con
 	 * mutant: src/diginet_decode.c:100 `DIGINET_EV_SYSTEM` -> `DIGINET_EV_OTHER`
 	 * input: system-whole
 	 * mutant: src/diginet_decode.c:51 `pn != 3` -> `pn > 3`
-	 * input: sysex-wrong-sizes */
+	 * input: sysex-wrong-sizes
+	 * mutant: src/diginet_decode.c:82 `pn < 3` -> `pn <= 3`
+	 * input: scribble-one-none
+	 * mutant: src/diginet_decode.c:82 `pn < 3` -> `pn < 2`
+	 * input: scribble-one-none */
 	if ((int)ev->kind != o->e.kind)
 		abort();
 }

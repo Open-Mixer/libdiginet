@@ -11,9 +11,10 @@
  *    is heard all the same: the socket is bound to no interface;
  *  - a frame a desk sends on dA comes in named hA, one on dB named hB; our own frames are
  *    never handed back; a frame sent to hA's index goes out of hA only, and to hB's out of hB;
- *  - diginet_if_mac() reads each host interface's MAC;
+ *  - diginet_if_mac() reads each host interface's MAC, diginet_host_macs() lists them all;
  *  - a socket that taps every protocol, handed over in place of ours, also sees what this host
- *    sends as outgoing: diginet_packet_recvfrom() skips it (a socket bound to 0x885F gets none);
+ *    sends as outgoing: diginet_packet_recvfrom() skips it (a socket bound to 0x885F gets none), and
+ *    comes back without a frame when there is no other, however long it was told to wait;
  *  - diginet_packet_receive_fd() refuses two packet sockets in one message, and closes both;
  *  - the helper's socket comes back when this process's 3 is free and a lower one is too, so
  *    the child's end of the socketpair is born on 3 (posix_spawn's dup2 onto itself);
@@ -35,6 +36,7 @@
 #include <time.h>
 #include <arpa/inet.h>
 #include <sys/wait.h>
+#include <linux/filter.h>
 #include <linux/if_ether.h>
 #include <linux/if_packet.h>
 
@@ -273,6 +275,24 @@ int main(int argc, char **argv)
 			ours += got == n && !memcmp(g, f, (size_t)n);
 		}
 		CHK(ours == 0);
+
+		/* A call that waits as long as it takes ends when our own frame is all there is. */
+		struct sock_filter only[] = {   /* nothing but the desk's EtherType */
+			BPF_STMT(BPF_LD | BPF_H | BPF_ABS, 12),
+			BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, DIGINET_ETHERTYPE, 0, 1),
+			BPF_STMT(BPF_RET | BPF_K, DIGINET_MAX_FRAME_LEN),
+			BPF_STMT(BPF_RET | BPF_K, 0),
+		};
+		struct sock_fprog prog = { .len = sizeof only / sizeof only[0], .filter = only };
+		CHK(setsockopt(tap, SOL_SOCKET, SO_ATTACH_FILTER, &prog, sizeof prog) == 0);
+		while (recv(tap, g, sizeof g, MSG_DONTWAIT) > 0)
+			;
+		other = diginet_packet_open("hA", hmac);
+		CHK(other >= 0 && send(other, f, (size_t)n, 0) == n);
+		alarm(20);
+		CHK(diginet_packet_recvfrom(tap, g, sizeof g, &ifx, -1) == 0);
+		alarm(0);
+		close(other);
 	}
 
 	int ch[2];
@@ -336,6 +356,20 @@ int main(int argc, char **argv)
 	memcpy(want, ifr.ifr_hwaddr.sa_data, 6);
 	close(ctl);
 	CHK(!memcmp(mac_a, want, 6));
+	/* The host's list holds both, at most as many as asked for, and loopback is not in it. */
+	{
+		static const uint8_t zero[6];
+		uint8_t macs[8][6];
+		int got = diginet_host_macs(macs, 8), as = 0, bs = 0, zeros = 0;
+		for (int i = 0; i < got; i++) {
+			as += !memcmp(macs[i], mac_a, 6);
+			bs += !memcmp(macs[i], mac_b, 6);
+			zeros += !memcmp(macs[i], zero, 6);
+		}
+		CHK(got >= 4 && as == 1 && bs == 1 && zeros == 0);   /* hA, dA, hB, dB */
+		CHK(diginet_host_macs(macs, 1) == 1);
+		CHK(diginet_host_macs(NULL, 1) == -EINVAL);
+	}
 	CHK(diginet_if_mac(0, mac_a) == -EINVAL);
 	CHK(diginet_if_mac(9999, want) == -ENODEV);
 

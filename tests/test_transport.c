@@ -238,6 +238,8 @@ static void test_online(void)
 	uint8_t f[64];
 	struct diginet_header h = { .cmd = DIGINET_CMD_ACK, .ack_counter = E.log[0].counter };
 	int n = diginet_frame_build(f, sizeof f, HOST_MAC, DESK_MAC, &h, NULL, 0, DIGINET_SUM_BODY);
+	CHK(diginet_session_rx(NULL, f, (size_t)n, now) == DIGINET_E_ARG);
+	CHK(diginet_session_rx(S_, NULL, (size_t)n, now) == DIGINET_E_ARG);
 	CHK(diginet_session_rx(S_, f, (size_t)n, now) == 0);
 	CHK(S_->state == DIGINET_S_ONLINE);
 
@@ -1032,6 +1034,29 @@ static void test_restart(void)
 	restart_in_session("MAINUNIT");
 }
 
+/* ---- names ------------------------------------------------------------------------- */
+
+/* Every state and every reason has a name of its own; a number that is none has "?". */
+static void test_names(void)
+{
+	for (int a = DIGINET_S_IDLE; a <= DIGINET_S_CLOSED; a++) {
+		CHK(diginet_state_name((enum diginet_session_state)a)[0]);
+		CHK(strcmp(diginet_state_name((enum diginet_session_state)a), "?"));
+		for (int b = DIGINET_S_IDLE; b < a; b++)
+			CHK(strcmp(diginet_state_name((enum diginet_session_state)a),
+				   diginet_state_name((enum diginet_session_state)b)));
+	}
+	for (int a = DIGINET_R_NONE; a <= DIGINET_R_RENEWED; a++) {
+		CHK(diginet_reason_name((enum diginet_reason)a)[0]);
+		CHK(strcmp(diginet_reason_name((enum diginet_reason)a), "?"));
+		for (int b = DIGINET_R_NONE; b < a; b++)
+			CHK(strcmp(diginet_reason_name((enum diginet_reason)a),
+				   diginet_reason_name((enum diginet_reason)b)));
+	}
+	CHK(!strcmp(diginet_state_name((enum diginet_session_state)(DIGINET_S_CLOSED + 1)), "?"));
+	CHK(!strcmp(diginet_reason_name((enum diginet_reason)(DIGINET_R_RENEWED + 1)), "?"));
+}
+
 int main(void)
 {
 	C24 = diginet_personality_of(DIGINET_DESK_CONTROL24);
@@ -1050,6 +1075,7 @@ int main(void)
 	test_restart();
 	test_e1_after_a0();
 	test_data_before_online();
+	test_names();
 	if (fails) {
 		fprintf(stderr, "test_transport: %d failure(s)\n", fails);
 		return 1;

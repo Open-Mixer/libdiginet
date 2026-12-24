@@ -1,4 +1,4 @@
-Breaks the check of fuzz/fuzz_frame.c:177 (the zero-sum mode writes the sum of the header it is given, not zero).
+Breaks the check of fuzz/fuzz_frame.c:179 (the zero-sum mode writes the sum of the header it is given, not zero).
 Caught by the seed input "fader_move" of fuzz_frame.
 
 diff --git a/src/diginet_frame.c b/src/diginet_frame.c

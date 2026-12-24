@@ -269,11 +269,25 @@ static void test_parse_refusals(void)
 	buf[15] = 46;                                    /* exactly the whole buffer */
 	CHK(diginet_frame_parse(buf, g->len, &f) == DIGINET_OK && f.body_len == 30 && f.pad_len == 0);
 	CHK(diginet_frame_parse(NULL, 60, &f) == DIGINET_E_ARG);
+	struct diginet_announce a;
+	CHK(diginet_announce_parse(NULL, &a) == DIGINET_E_ARG);
+	CHK(diginet_announce_parse(&f, NULL) == DIGINET_E_ARG);
 
 	/* A sum that does not match is reported, not refused. */
 	memcpy(buf, g->bytes, g->len);
 	buf[17] = 0;
 	CHK(diginet_frame_parse(buf, g->len, &f) == DIGINET_OK && !f.sum_matches && f.body_sum == 0xd8);
+}
+
+/* Every code has a text of its own, and a code there is none of has another. */
+static void test_strerror(void)
+{
+	for (int a = DIGINET_OK; a >= DIGINET_E_NOT_MINE; a--) {
+		CHK(diginet_strerror(a)[0] && strcmp(diginet_strerror(a), diginet_strerror(1)));
+		for (int b = DIGINET_OK; b > a; b--)
+			CHK(strcmp(diginet_strerror(a), diginet_strerror(b)));
+	}
+	CHK(diginet_strerror(DIGINET_E_NOT_MINE - 1) == diginet_strerror(1));
 }
 
 static int next(struct diginet_cursor *c, struct diginet_msg *m) { return diginet_msg_next(c, m); }
@@ -333,6 +347,7 @@ int main(int argc, char **argv)
 	test_one_byte();
 	test_build();
 	test_parse_refusals();
+	test_strerror();
 	test_cursor();
 	if (fails) {
 		fprintf(stderr, "test_frame: %d failure(s)\n", fails);

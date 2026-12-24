@@ -14,9 +14,9 @@
  *   flags: bit 0 auto_wake, bit 1 the zero header sum, bit 2 desk_mac_set (the Control|24
  *   below), bit 3 raw commands (else tagged, see op 4), bits 4-5 n and deaf_wakes 3 - n (so
  *   an input that leaves them 0 has the default, 3, and 3 turns the report off), bit 6
- *   bit 7 the other host's MAC (op 2) is this host's other interface, its one
+ *   256 max_retries more, bit 7 the other host's MAC (op 2) is this host's other interface, its one
  *   other_host_macs.
- *   config: max_retries u8 % 8, ack_timeout_ms 1 + u8, keepalive_ms 1 + u16, backoff_ms u8,
+ *   config: max_retries u8 % 8 (and flags bit 6), ack_timeout_ms 1 + u8, keepalive_ms 1 + u16, backoff_ms u8,
  *   offline_ms 1 + u16, wake_timeout_ms 1 + u16, display_gap_us u16, max_cmds 1 + u8 % 255,
  *   max_body 24 + u16 % 1461.
  *   op % 9:
@@ -45,7 +45,8 @@
  *     6                    diginet_session_close()
  *     7                    the next send fails (-EIO)
  *     8 pf u16-len bytes   diginet_session_poll(), its recv handing over this frame; pf bit 0:
- *                          twice (the drain after the tick), bit 1: recv fails instead
+ *                          twice (the drain after the tick), bit 1: recv fails instead; bits
+ *                          2-3: its max_wait_ms, 0, -1, 1 or 1000
  *
  * THE MODEL. The harness runs the session the header describes, on its own: the desk it
  * learns, its state and the reason of each change, the handshake since the last e2, the
@@ -60,7 +61,8 @@
  * Properties, each an abort() in a check_ function:
  *   - sent: every frame the session sends is a frame of the grammar from this host to the
  *     known desk, padded to 60 bytes with zeros, its header sum the body's (or zero in the
- *     zero-sum mode), and holds no system family F0 13 xx 70.
+ *     zero-sum mode), and holds no system family F0 13 xx 70; the session counts each frame
+ *     the io took, and each ACK among them.
  *   - ack: every desk data frame to this host is ACKed at once, while the session is not
  *     closed: one a0 echoing the frame's send counter, with no body; and no other frame is.
  *   - inflight: one host frame is in flight, data and an owed e2 go only in a free slot; a
@@ -91,8 +93,9 @@
  *     when 512 commands are pending.
  *   - refusal: a command that holds F0 13 xx 70 is refused by diginet_session_submit() and
  *     not queued, and no other command is refused as such.
- *   - poll: diginet_session_poll() returns the negative errno of a recv that failed, and 0
- *     when none did.
+ *   - poll: diginet_session_poll() waits once, up to max_wait_ms and no longer than the first
+ *     timer, takes every frame that waits, and returns the negative errno of a recv that
+ *     failed, and 0 when none did.
  */
 #include <errno.h>
 
@@ -131,6 +134,9 @@ static int g_fail_next;
 static int g_raw;
 static uint32_t g_last_counter;   /* of the last data or e2 frame sent */
 static uint32_t g_rx_send;        /* the send counter of the frame being received */
+static struct {
+	uint64_t frames, acks;    /* the frames the io took, and the ACKs among them */
+} g_sent;
 
 static uint64_t ms(uint32_t v)
 {
@@ -546,6 +552,19 @@ FUZZ_CHECK check_sent_frame(const uint8_t *frame, size_t len, const struct spec_
 		abort();
 }
 
+FUZZ_CHECK check_sent_counted(void)
+{
+	/* The session counts every frame the io took, and every ACK among them: a send that
+	 * failed is not a frame sent.
+	 * contract: session.h, struct diginet_session_stats `tx_frames`, `tx_acks`
+	 * mutant: transport/src/diginet_session.c:94 `if (r == 0)` -> `if (r != 0)`
+	 * input: online
+	 * mutant: transport/src/diginet_session.c:328 `== 0)` -> `<= 0)`
+	 * input: data-ack-send-fails */
+	if (g_s.stats.tx_frames != g_sent.frames || g_s.stats.tx_acks != g_sent.acks)
+		abort();
+}
+
 FUZZ_CHECK check_ack_frame(const struct spec_frame *f)
 {
 	/* The ACK echoes the send counter of the frame it answers, and has no body.
@@ -563,7 +582,9 @@ FUZZ_CHECK check_inflight_new(void)
 	 * mutant: transport/src/diginet_session.c:546 `s->state != DIGINET_S_ONLINE || s->inflight` -> `s->inflight`
 	 * input: online
 	 * mutant: transport/src/diginet_session.c:546 `s->inflight || now < s->backoff_until_us` -> `now < s->backoff_until_us`
-	 * input: batches */
+	 * input: batches
+	 * mutant: transport/src/diginet_session.c:493 `(uint8_t)(retry >> 8)` -> `0`
+	 * input: retransmit-257 */
 	if (M.state != S_ONLINE || M.fly.on)
 		abort();
 	/* A data frame never goes while a back-off after a desk retry holds.
@@ -671,6 +692,18 @@ FUZZ_CHECK check_state_wake_code(int rc, int want)
 		abort();
 }
 
+FUZZ_CHECK check_state_close_code(int rc, int want)
+{
+	/* close answers 0, or the errno of the io when its e3 could not be sent.
+	 * contract: session.h, diginet_session_close
+	 * mutant: transport/src/diginet_session.c:183 `int r = 0;` -> `int r = 1;`
+	 * input: close-foreign
+	 * mutant: transport/src/diginet_session.c:188 `return r;` -> `return 0;`
+	 * input: close-send-fails */
+	if (rc != want)
+		abort();
+}
+
 FUZZ_CHECK check_state_desk(const struct diginet_notice *n)
 {
 	/* An announce from the desk is noticed with where this host's MAC sits in an e1 body
@@ -739,7 +772,7 @@ FUZZ_CHECK check_state_deaf(const struct diginet_notice *n)
 	 * contract: session.h:108-109
 	 * mutant: transport/src/diginet_session.c:515 `.counter = s->deaf_count` -> `.counter = 0`
 	 * input: deaf */
-	if (n->counter != OW.deaf_count || n->state != S_IDLE || g_s.state != S_IDLE)
+	if (n->counter != OW.deaf_count || (int)n->state != S_IDLE || (int)g_s.state != S_IDLE)
 		abort();
 }
 
@@ -928,6 +961,8 @@ FUZZ_CHECK check_state_settle(void)
 	 * input: offline-e0
 	 * mutant: transport/src/diginet_session.c:397 `session_lost(s, DIGINET_R_DESK_DISCONNECT)` -> `(void)0`
 	 * input: session-ends
+	 * mutant: transport/src/diginet_session.c:396 `|| s->state == DIGINET_S_WAKING)` -> `)`
+	 * input: e3-while-waking
 	 * mutant: transport/src/diginet_session.c:507 `now >= wake_deadline(s)` -> `now > wake_deadline(s)`
 	 * input: wake-timeout-exact
 	 * mutant: transport/src/diginet_session.c:520 `>= ms(s->cfg.offline_ms)` -> `> ms(s->cfg.offline_ms)`
@@ -1073,6 +1108,12 @@ FUZZ_CHECK check_latest_queue(void)
 		abort();
 }
 
+/* what poll's recv hands over: the frame, how many times, or a failure; how many recvs the poll
+ * has made, and what the last one answered */
+static const uint8_t *g_rx;
+static size_t g_rx_len;
+static int g_rx_times, g_rx_fail, g_max_wait, g_rx_calls, g_rx_last;
+
 FUZZ_CHECK check_poll_result(int rc, int fails)
 {
 	/* A poll returns the negative errno of a recv that failed, and 0 when none did.
@@ -1080,6 +1121,40 @@ FUZZ_CHECK check_poll_result(int rc, int fails)
 	 * mutant: transport/src/diginet_session.c:627 `return r;` -> `return 0;`
 	 * input: wake-poll */
 	if (rc != (fails ? -EIO : 0))
+		abort();
+	/* A poll whose recv did not fail has taken every frame that waited: its last recv had
+	 * nothing left to give, however short the frame before.
+	 * contract: session.h:189-191
+	 * mutant: transport/src/diginet_session.c:633 `> 0)` -> `> 1)`
+	 * input: poll-one-byte-twice */
+	if (!fails && g_rx_last != 0)
+		abort();
+}
+
+/* the first recv of a poll, g_max_wait its argument; the queue, and with it the first timer, is
+ * the model's in tagged mode only */
+FUZZ_CHECK check_poll_wait(int timeout_ms)
+{
+	uint64_t due = (m_deadline() - g_now + 999) / 1000;
+	int want = g_max_wait >= 0 && due > (uint64_t)g_max_wait ? g_max_wait : (int)due;
+	/* A poll waits up to max_wait_ms, for ever when it is negative, and never past the first
+	 * timer.
+	 * contract: session.h:189-190
+	 * mutant: transport/src/diginet_session.c:621 `due > now ? due - now : 0;` -> `due <= now ? due - now : 0;`
+	 * input: poll-waits
+	 * mutant: transport/src/diginet_session.c:623 `max_wait_ms >= 0` -> `max_wait_ms > 0`
+	 * input: online */
+	if (!g_raw && timeout_ms != want)
+		abort();
+}
+
+FUZZ_CHECK check_poll_drain(int timeout_ms)
+{
+	/* What else is waiting is taken without waiting.
+	 * contract: session.h:189-190
+	 * mutant: transport/src/diginet_session.c:633 `sizeof buf, 0))` -> `sizeof buf, wait))`
+	 * input: poll-waits */
+	if (timeout_ms != 0)
 		abort();
 }
 
@@ -1094,6 +1169,8 @@ static int io_send(void *ctx, const uint8_t *frame, size_t len)
 	g_fail_next = 0;
 	spec_read_frame(frame, len, &f);
 	check_sent_frame(frame, len, &f);
+	g_sent.frames += !fail;
+	g_sent.acks += !fail && f.cmd == SPEC_CMD_ACK;
 	switch (f.cmd) {
 	case SPEC_CMD_ACK:
 		GOT.acks++;
@@ -1169,15 +1246,14 @@ static int io_send(void *ctx, const uint8_t *frame, size_t len)
 	return fail ? -EIO : 0;
 }
 
-/* what poll's recv hands over: the frame, how many times, or a failure */
-static const uint8_t *g_rx;
-static size_t g_rx_len;
-static int g_rx_times, g_rx_fail;
-
 static int io_recv(void *ctx, uint8_t *buf, size_t cap, int timeout_ms)
 {
 	(void)ctx;
-	(void)timeout_ms;
+	if (g_rx_calls++ == 0)
+		check_poll_wait(timeout_ms);
+	else
+		check_poll_drain(timeout_ms);
+	g_rx_last = 0;
 	if (g_rx_fail) {
 		g_rx_fail = 0;
 		return -EIO;
@@ -1196,7 +1272,7 @@ static int io_recv(void *ctx, uint8_t *buf, size_t cap, int timeout_ms)
 	else
 		m_tick();
 	memcpy(buf, g_rx, n);
-	return (int)n;
+	return g_rx_last = (int)n;
 }
 
 static uint64_t io_now(void *ctx)
@@ -1216,7 +1292,7 @@ static void notice(void *ctx, const struct diginet_notice *n)
 			GOT.t[GOT.n].reason = n->reason;
 		}
 		GOT.n++;
-		if (n->state == S_ONLINE && n->old_state != S_ONLINE)   /* RENEWED is no way in */
+		if ((int)n->state == S_ONLINE && (int)n->old_state != S_ONLINE)   /* RENEWED is no way in */
 			check_state_online();
 		break;
 	case N_ACKED:
@@ -1257,6 +1333,7 @@ static void notice(void *ctx, const struct diginet_notice *n)
  * deadline, are the model's in tagged mode only */
 static void settle(int ticked)
 {
+	check_sent_counted();
 	check_ack_settle();
 	check_state_settle();
 	check_inflight_settle();
@@ -1271,7 +1348,8 @@ static void settle(int ticked)
 }
 
 /* a frame received, alone or through poll (poll_flags bit 0: recv hands it over twice, as a
- * desk's retransmission waiting behind it; bit 1: recv fails instead) */
+ * desk's retransmission waiting behind it; bit 1: recv fails instead; bits 2-3: how long the poll
+ * may wait) */
 static void receive(const uint8_t *p, size_t n, int by_poll, unsigned poll_flags)
 {
 	uint8_t *frame = fuzz_dup(p, n);
@@ -1282,6 +1360,7 @@ static void receive(const uint8_t *p, size_t n, int by_poll, unsigned poll_flags
 	spec_read_frame(frame, n, &f);
 	g_rx_send = f.send;
 	if (by_poll) {
+		static const int MAX_WAIT[4] = { 0, -1, 1, 1000 };
 		size_t got = n > SPEC_MAX_FRAME ? SPEC_MAX_FRAME : n;   /* what recv hands over */
 		int twice = poll_flags & 1, fails = poll_flags >> 1 & 1;
 		spec_read_frame(frame, got, &f);
@@ -1293,7 +1372,9 @@ static void receive(const uint8_t *p, size_t n, int by_poll, unsigned poll_flags
 		g_rx_len = got;
 		g_rx_times = twice ? 2 : 1;
 		g_rx_fail = fails;
-		int rc = diginet_session_poll(&g_s, 0);
+		g_rx_calls = 0;
+		g_max_wait = MAX_WAIT[poll_flags >> 2 & 3];
+		int rc = diginet_session_poll(&g_s, g_max_wait);
 		g_rx = NULL;
 		g_rx_fail = 0;
 		check_poll_result(rc, fails);
@@ -1418,7 +1499,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 	g_cfg.sum_mode = flags & 2 ? DIGINET_SUM_ZERO : DIGINET_SUM_BODY;
 	g_cfg.desk_mac_set = flags >> 2 & 1;
 	memcpy(g_cfg.desk_mac, DESK, SPEC_MAC);
-	g_cfg.max_retries = fuzz_u8(&in) % 8;
+	g_cfg.max_retries = fuzz_u8(&in) % 8 + (flags >> 6 & 1) * 256u;
 	g_cfg.ack_timeout_ms = 1u + fuzz_u8(&in);
 	g_cfg.keepalive_ms = 1u + fuzz_u16(&in);
 	g_cfg.backoff_ms = fuzz_u8(&in);
@@ -1437,6 +1518,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 	g_now = 1000000;
 	g_fail_next = 0;
 	g_last_counter = 0;
+	memset(&g_sent, 0, sizeof g_sent);
 	memset(&M, 0, sizeof M);
 	M.desk_known = g_cfg.desk_mac_set;
 	memcpy(M.desk, DESK, SPEC_MAC);
@@ -1483,12 +1565,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 			settle(0);
 			break;
 		}
-		case 6:
+		case 6: {
 			op_begin();
 			m_close();
-			diginet_session_close(&g_s, g_now);
+			int want = OW.e3 && g_fail_next ? -EIO : 0;
+			check_state_close_code(diginet_session_close(&g_s, g_now), want);
 			settle(0);
 			break;
+		}
 		case 7:
 			g_fail_next = 1;
 			break;

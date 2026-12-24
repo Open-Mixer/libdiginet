@@ -90,6 +90,7 @@ static inline uint8_t *fuzz_alloc(size_t n)
 static inline uint8_t *fuzz_dup(const uint8_t *p, size_t n)
 {
 	uint8_t *b = fuzz_alloc(n);
+	b[0] = 0;   /* the one byte there is for n = 0 */
 	if (n)
 		memcpy(b, p, n);
 	return b;

@@ -114,8 +114,10 @@ CI runs it on every pull request.
 
 Every reader of desk bytes has a libFuzzer harness in `fuzz/`, with a seed corpus, a coverage
 floor, a recorded breakage for every check and one sabotage patch per property;
-[fuzz/README.md](fuzz/README.md) says what each checks. They need clang with libFuzzer,
-`llvm-cov` for the coverage witness and the static libc for the static build:
+[fuzz/README.md](fuzz/README.md) says what each checks. `make test` runs every harness once over its
+seed corpus, built by the ordinary compiler (`make replay`). The rest needs clang with libFuzzer,
+`llvm-cov` for the coverage witness and the static libc for the static build, and runs in
+`.github/workflows/fuzz.yml`, on a tag or by hand:
 
 ```
 make fuzz fuzz-run FUZZ_TIME=60 fuzz-sabotage fuzz-records fuzz-coverage fuzz-static

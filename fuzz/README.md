@@ -3,11 +3,12 @@
 libdiginet reads raw Ethernet frames a desk sends (EtherType 0x885F): the frame and its header,
 the command stream of a data frame, the controls in it, the session those frames drive and the
 desk mux that hands each desk its own.
-Every function that reads those bytes has a libFuzzer harness here, built with clang under
-AddressSanitizer and UndefinedBehaviorSanitizer and run in CI on every push and pull request
-(`.github/workflows/fuzz.yml`). The harnesses are written to the build contract of OSS Verify
-(its `docs/build-contract.md`, "The checks of a fuzz target"), which proves never-crash and the
-declared properties over them.
+Every function that reads those bytes has a libFuzzer harness here. `make test` builds the harnesses
+with the ordinary compiler and runs each once over its stored inputs, so every build of the package
+holds the library to every check. On a tag or by hand, `.github/workflows/fuzz.yml` builds them with
+clang under AddressSanitizer and UndefinedBehaviorSanitizer and fuzzes. The harnesses are written to
+the build contract of OSS Verify (its `docs/build-contract.md`, "The checks of a fuzz target"), which
+proves never-crash and the declared properties over them.
 
 Each harness is one plain C file defining `LLVMFuzzerTestOneInput`. It reads its input as a
 small program: a few bytes that choose what the reader is given (a personality, a config), then
@@ -65,16 +66,16 @@ named seed, requires exit 134 from the record's own check, and puts the file bac
 seed must exit 0 on the unchanged tree. The count of records met is the proof:
 
 ```
-make fuzz-records: all 211 records and 29 patches met, each by its own check on its own seed (131 checks)
+make fuzz-records: all 235 records and 31 patches met, each by its own check on its own seed (142 checks)
 ```
 
 | Harness | Checks | Records | Sabotage patches |
 | --- | ---: | ---: | ---: |
-| frame | 23 | 29 | 4 |
-| decode | 23 | 33 | 3 |
+| frame | 23 | 30 | 4 |
+| decode | 23 | 35 | 3 |
 | codec | 18 | 30 | 6 |
-| transport | 48 | 87 | 10 |
-| mux | 19 | 32 | 6 |
+| transport | 53 | 97 | 10 |
+| mux | 25 | 43 | 8 |
 
 ### What each harness checks
 
@@ -86,7 +87,7 @@ The header comment of each harness states its properties in full; in short:
 | `fuzz_decode` | `diginet_msg_next`, `diginet_decoder_next`, `diginet_body_check` | cursor: each step of the grammar, message or refusal, with its place, bytes, cursor and running status; events: each step as the control `docs/protocol.md` makes of it, every field; refusal: a body refused exactly when it holds F0 13 xx 70 |
 | `fuzz_codec` | every encoder of `src/diginet_codec.c`, the personalities, `diginet_scribble_text`, `diginet_seg7`, `diginet_counter_text`, the meter and ring helpers | personality (each desk's values; the text of ops 12 and 13 read as a name selects a desk exactly when it is that desk's whole name), refusal of function 0x70, range (success exactly in range, the code otherwise, the command untouched on failure), bytes (the control's message, its key, the display flag), text |
 | `fuzz_transport` | `diginet_session_rx`, `_tick`, `_submit`, `_wake`, `_close`, `_poll`, `_deadline` | sent, ack, inflight, state, keepalive, latest, refusal, poll (below) |
-| `fuzz_mux` | `diginet_mux_rx`, `_tick`, `_attach`, `_detach`, `_poll`, `_deadline`, `_find`, `_session` | appear, route, send, gone, attach, deadline (below) |
+| `fuzz_mux` | `diginet_mux_rx`, `_tick`, `_attach`, `_detach`, `_poll`, `_deadline`, `_find`, `_session` | appear, route, send, gone, attach, deadline, poll (below) |
 
 `fuzz_transport` is the session's io: its send reads and records every frame the session sends
 (and fails one when the input asks), its recv hands `diginet_session_poll()` a frame the input
@@ -107,6 +108,7 @@ never after an a0, another host's e1 or a timeout with no recent announce; the k
 clock, never early, never skipped; frames within `max_cmds` and `max_body`, their count and
 counter right, display writes paced; the queue exactly the pending commands, latest in place,
 and a command that may go gone after each tick; a command holding F0 13 xx 70 refused; a poll
+waiting once, up to `max_wait_ms` and never past the first timer due, taking every frame there and
 returning the error of a recv that failed, else 0. Each timer has a seed that reaches it
 exactly, so a bound moved by one shows.
 
@@ -126,7 +128,9 @@ no a0 otherwise; every session notice under its own desk with its desk's
 frames only; every frame a session sends out of its desk's interface, to that desk, from that
 interface's MAC; GONE exactly for a desk silent for `gone_ms` or whose session ended on
 silence, on a tick, and the slot forgotten; attach and detach answering as the header says; the
-deadline never past a desk's gone time or a session's own deadline.
+deadline never past a desk's gone time or a session's own deadline; a poll waiting once, up to
+`max_wait_ms` and never past the deadline, then taking what is there without waiting, and answering
+the error of a recv that failed, else 0.
 
 ## The sabotage patches
 
@@ -191,6 +195,7 @@ runs it over its corpus: the build a verifier that brings its own driver takes.
 ## Running
 
 ```
+make replay                  # every harness once over fuzz/corpus/, no clang; part of make test
 make fuzz                    # build every harness into build/fuzz/
 make fuzz-run FUZZ_TIME=60   # fuzz each for 60 s; red on any crash
 make fuzz-sabotage           # every patch found, each in its own property
@@ -201,10 +206,10 @@ make fuzz-corpus             # write fuzz/corpus/ again
 make fuzz-corpus-check       # red when fuzz/corpus/ is not what fuzz-corpus writes
 ```
 
-They need clang with libFuzzer, `llvm-profdata` and `llvm-cov` for `fuzz-coverage`, and the
+The others need clang with libFuzzer, `llvm-profdata` and `llvm-cov` for `fuzz-coverage`, and the
 static libc for `fuzz-static`; on Fedora `dnf install clang compiler-rt llvm glibc-static`. The
-harnesses link a library of their own, compiled from the same sources into `build/fuzz/`, so the
-ordinary `make` and `make test` builds are never touched.
+fuzzed harnesses link a library of their own, compiled from the same sources into `build/fuzz/`, so
+the ordinary `make` and `make test` builds are never touched.
 
 One harness by hand, with its corpus and a scratch directory for what it finds:
 

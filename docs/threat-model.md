@@ -89,7 +89,8 @@ without holding `cap_net_raw` themselves. The packages draw that boundary at the
 
 ## Fuzz coverage
 
-Harnesses are built with ASan and UBSan and run in CI (`.github/workflows/fuzz.yml`; details in
+`make test` runs each harness once over its stored inputs. On a release tag, or by hand,
+`.github/workflows/fuzz.yml` builds them with ASan and UBSan and fuzzes each for 60 s (details in
 `fuzz/README.md`).
 
 | Untrusted input | Harness |

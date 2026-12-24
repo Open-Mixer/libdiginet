@@ -2,6 +2,6 @@
 # A harness below its floor turns fuzz-coverage red. harness covered-lines
 frame 94
 decode 229
-codec 268
+codec 272
 transport 442
-mux 176
+mux 184

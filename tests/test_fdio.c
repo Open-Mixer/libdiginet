@@ -14,6 +14,7 @@
 #include <diginet/testsupport/emu_pump.h>
 
 #include <fcntl.h>
+#include <signal.h>
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -218,9 +219,18 @@ int main(int argc, char **argv)
 	CHK(emu_count_cmd(&E, fc.bytes, fc.len) == 1 && !S.inflight && S.stats.ack_lost == 0);
 	CHK(presses == 1 && E.acks_from_host >= 1);
 
-	/* The peer going away is an error from poll, not a hang. */
+	/* The peer going away is an error from send and from poll, not a hang and not the end of the
+	 * program. It has read all it was sent: what it leaves unread is told as -ECONNRESET first. */
+	uint8_t rest[DIGINET_MAX_FRAME_LEN];
+	while (recv(sv[1], rest, sizeof rest, MSG_DONTWAIT) > 0)
+		;
+	signal(SIGPIPE, SIG_DFL);
 	close(sv[1]);
+	alarm(20);
+	CHK(io.send(io.ctx, fc.bytes, fc.len) == -EPIPE);
+	alarm(0);
 	int r = 0;
+	errno = EAGAIN;   /* what an earlier call left there is no answer of this one */
 	for (int i = 0; i < 10 && r == 0; i++)
 		r = diginet_session_poll(&S, 10);
 	CHK(r < 0);
@@ -235,6 +245,12 @@ int main(int argc, char **argv)
 		close(fd);   /* this process holds CAP_NET_RAW */
 	else
 		CHK(fd == -EPERM || fd == -EACCES);
+
+	/* A descriptor that is no socket is an error from the any-interface send too. */
+	uint8_t frame[DIGINET_ETH_HDR_LEN] = { 0 };
+	int null = open("/dev/null", O_RDWR | O_CLOEXEC);
+	CHK(null >= 0 && diginet_packet_sendto(null, 1, frame, sizeof frame) == -ENOTSOCK);
+	close(null);
 
 	handover(argv[1], 0);
 	handover(argv[1], 1);   /* with a stray descriptor open above the lowest free one */
