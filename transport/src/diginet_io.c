@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 
 /* The descriptor io and the packet socket (include/diginet/transport/io.h). */
+#include <assert.h>
 #include <errno.h>
 #include <poll.h>
 #include <spawn.h>
@@ -38,9 +39,28 @@ static int fd_send(void *ctx, const uint8_t *frame, size_t len)
 	}
 }
 
-/* One frame from fd, and the interface it came in on (0 when fd is no packet socket). */
+/** The error a socket is waiting to report, read and so cleared: a negative errno; -EPIPE when it has none
+ * (its peer went away).
+ * PRE: fd is a descriptor poll() reported POLLERR or POLLHUP on.
+ * POST: a negative errno, and the socket no longer holds it. */
+static int pending_error(int fd)
+{
+	int err = 0;
+	socklen_t el = sizeof err;
+	assert(fd >= 0);
+	if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &el) < 0 || err == 0)
+		err = EPIPE;
+	assert(err > 0);
+	return -err;
+}
+
+/** One frame from fd, and the interface it came in on (0 when fd is no packet socket).
+ * PRE: buf holds cap bytes.
+ * POST: the frame's length, at most cap; 0 when none came within timeout_ms; or a negative errno. An error the
+ * socket held (-ENETDOWN: its interface went down) is told once, and the next call waits again. */
 static int recv_one(int fd, uint8_t *buf, size_t cap, int *ifindex, int timeout_ms)
 {
+	assert(buf);
 	for (;;) {
 		struct pollfd p = { .fd = fd, .events = POLLIN };
 		int r = poll(&p, 1, timeout_ms);
@@ -51,7 +71,7 @@ static int recv_one(int fd, uint8_t *buf, size_t cap, int *ifindex, int timeout_
 		if (r == 0)
 			return 0;
 		if (p.revents & (POLLHUP | POLLERR) && !(p.revents & POLLIN))
-			return -EPIPE;
+			return pending_error(fd);
 		struct sockaddr_ll from;
 		socklen_t fl = sizeof from;
 		memset(&from, 0, sizeof from);
@@ -69,6 +89,7 @@ static int recv_one(int fd, uint8_t *buf, size_t cap, int *ifindex, int timeout_
 		}
 		if (ifindex)
 			*ifindex = packet ? from.sll_ifindex : 0;
+		assert(n > 0 && (size_t)n <= cap);
 		return (int)n;
 	}
 }

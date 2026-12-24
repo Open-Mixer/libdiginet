@@ -41,6 +41,8 @@ uint64_t diginet_clock_us(void);
 /* An io over a descriptor that carries whole frames: an AF_PACKET socket from
  * diginet_packet_open(), one handed over by a privileged launcher, or one end of a
  * SOCK_SEQPACKET socketpair. Frames an AF_PACKET socket reports as outgoing are skipped.
+ * The interface of an AF_PACKET socket going down is one -ENETDOWN; the same descriptor works
+ * again when the interface is back up.
  * `store` holds the state and must outlive `io`. */
 struct diginet_fd_io {
 	int fd;
