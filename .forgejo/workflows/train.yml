@@ -23,10 +23,14 @@ jobs:
           OPS_REF: ${{ vars.OMX_OPS_REF || 'main' }}
           OMX_REPO_META: ${{ vars.OMX_REPO_META }}
           OPS_READ: ${{ secrets.OMX_OPS_READ }}  # a READ token of the private operations repository: another repository's job token cannot read it
+          OMX_JOB_TOKEN: ${{ github.token }}  # the job's own: git's credential helper and the operations scripts read it here
+          SERVER: ${{ github.server_url }}  # the forge this job runs on, never a host written here
         run: |
-          # the same clone as ci.yml's: the job's own token reads every git.0cs.lan repository, the pushed branch by name at the commit
-          git config --global url."https://x:${{ github.token }}@git.0cs.lan/".insteadOf "https://git.0cs.lan/"
-          git clone -q "https://git.0cs.lan/${{ github.repository }}.git" "$GITHUB_WORKSPACE" && git -C "$GITHUB_WORKSPACE" checkout -q -B "${{ github.ref_name }}" "${{ github.sha }}" || exit 2
+          # the same clone as ci.yml's: the job's own token reads every repository of the forge, the pushed branch by name at the commit
+          # a token stands in the environment alone, never in an address or an option: git hands both to its helper processes as
+          # arguments, which every user of the host reads with ps while git waits
+          forge=${SERVER%/}; git config --global "credential.$forge.helper" '!f() { echo username=x; echo "password=$OMX_JOB_TOKEN"; }; f'
+          git clone -q "$forge/${{ github.repository }}.git" "$GITHUB_WORKSPACE" && git -C "$GITHUB_WORKSPACE" checkout -q -B "${{ github.ref_name }}" "${{ github.sha }}" || exit 2
           [ -n "$OPS_REPO" ] || { echo "forgejo-train: the organisation variable OMX_OPS_REPO is not set" >&2; exit 2; }
-          git clone -q --depth 1 -b "$OPS_REF" "https://x:${OPS_READ:-${{ github.token }}}@git.0cs.lan/$OPS_REPO.git" "$RUNNER_TEMP/ops"
+          OMX_JOB_TOKEN=${OPS_READ:-$OMX_JOB_TOKEN} git clone -q --depth 1 -b "$OPS_REF" "$forge/$OPS_REPO.git" "$RUNNER_TEMP/ops"
           bash "$RUNNER_TEMP/ops/ops/tools/forgejo-train.sh" "${{ github.repository }}"
